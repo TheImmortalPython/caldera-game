@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CALDERA</title>
+<style>
+  :root {
+    --bg: #111; --panel: #1a1a1a; --text: #eee; --border: #383838;
+    --sq-dark: #555; --sq-light: #999;
+    --valid-fill: rgba(168, 230, 161, 0.45);
+    --capture-fill: rgba(255, 138, 128, 0.55);
+    --opp-fill: rgba(155, 89, 182, 0.52);
+    --mutual-fill: rgba(255, 165, 0, 0.65);
+    --threat-fill: rgba(255, 255, 0, 0.55);
+    --gold: #FFD700; --last-move: #ccc;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", Times, serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 14px; margin: 0; min-height: 100vh; }
+  body.dark-mode #rules-btn,
+  body.dark-mode #log-btn,
+  body.dark-mode .vcr-controls,
+  body.dark-mode .vcr-label { display: none !important; }
+  body.dark-mode #options-btn,
+  body.dark-mode #diff-label select,
+  body.dark-mode #diff-label,
+  body.dark-mode #reset {
+    background: #111;
+    color: #222;
+    border-color: #222;
+  }
+  body.dark-mode #options-btn:hover,
+  body.dark-mode #diff-label select:hover,
+  body.dark-mode #reset:hover {
+    background: #1a1a1a;
+    color: #333;
+  }
+  body.dark-mode:not(.in-game) #controls label,
+  body.dark-mode:not(.in-game) #controls select,
+  body.dark-mode:not(.in-game) #controls button,
+  body.dark-mode:not(.in-game) #status {
+    background: #111;
+    color: #bd0000;
+    border-color: #222;
+  }
+  body.dark-mode:not(.in-game) #controls select:hover,
+  body.dark-mode:not(.in-game) #controls button:hover {
+    background: #1a1a1a;
+    color: #bd0000;
+  }
+  body.dark-mode #status {
+    background: #111;
+    color: #bd0000;
+    border-color: #222;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; color: #fff; font-family: "Times New Roman", Times, serif; letter-spacing: 1px; }
+  #controls { margin: 6px 0 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  select, button { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; background: #333; color: #fff; touch-action: manipulation; font-family: "Times New Roman", Times, serif; }
+  button:hover:not(:disabled), select:hover:not(:disabled) { background: #444; }
+  button:disabled, select:disabled { opacity: 0.45; cursor: not-allowed; }
+  #game-area { display: flex; gap: 16px; align-items: flex-start; justify-content: center; flex-wrap: wrap; width: 100%; max-width: 1060px; }
+  #left-panel { width: 220px; min-height: 140px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; font-family: "Times New Roman", Times, serif; }
+  #color-choice { display: none; flex-direction: column; gap: 8px; }
+  #status { font-weight: 500; line-height: 1.4; padding: 6px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); font-size: 17px; font-family: "Times New Roman", Times, serif; display: inline-block; width: auto; max-width: 100%; }
+  .board-wrapper { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .board-padding { padding: 16px; display: flex; align-items: center; justify-content: center; }
+  .board-stage { position: relative; width: min(92vw - 48px, 64vh); max-width: 512px; aspect-ratio: 1 / 1; }
+  #board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; border: 6px solid #2a2a2a; background: #888; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+  .square { position: relative; width: 100%; height: 100%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .square.dark { background: var(--sq-dark); }
+  .square.light { background: var(--sq-light); }
+  .square.highlight::after, .square.capture::after, .square.opp-highlight::after, .square.mutual::after, .square.threat::after, .square.risky::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  .square.highlight::after { background: var(--valid-fill); }
+  .square.opp-highlight::after { background: var(--opp-fill); }
+  .square.mutual::after { background: var(--mutual-fill); }
+  .square.threat::after { background: var(--threat-fill); }
+  .square.threat:has(.piece-wrap)::after {
+    background:
+      linear-gradient(135deg, #ffff00 0 50%, transparent 50%) top left / 14px 14px no-repeat,
+      linear-gradient(225deg, #ffff00 0 50%, transparent 50%) top right / 14px 14px no-repeat,
+      linear-gradient(45deg, #ffff00 0 50%, transparent 50%) bottom left / 14px 14px no-repeat,
+      linear-gradient(315deg, #ffff00 0 50%, transparent 50%) bottom right / 14px 14px no-repeat;
+  }
+  .square.capture::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--capture-fill);
+    animation: captureGlow 0.8s infinite alternate;
+    z-index: 2;
+  }
+  @keyframes captureGlow {
+    to { background: rgba(255, 50, 50, 0.75); box-shadow: inset 0 0 20px #f00; }
+  }
+  .square.risky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, #9b59b6 0 50%, transparent 50%) top left / 14px 14px no-repeat,
+      linear-gradient(225deg, #9b59b6 0 50%, transparent 50%) top right / 14px 14px no-repeat,
+      linear-gradient(45deg, #9b59b6 0 50%, transparent 50%) bottom left / 14px 14px no-repeat,
+      linear-gradient(315deg, #9b59b6 0 50%, transparent 50%) bottom right / 14px 14px no-repeat;
+    z-index: 1;
+  }
+  .square.last-from { box-shadow: inset 0 0 0 3px var(--last-move); }
+  .square.last-to { outline: 3px dashed var(--last-move); outline-offset: -3px; }
+  .piece-wrap { position: relative; z-index: 1; width: 76%; height: 76%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-weight: 700; font-size: 18px; }
+  .piece-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+  .piece-wrap.macaw { animation: macawPulse 1.6s ease-in-out infinite; }
+  @keyframes macawPulse {
+    0%, 100% { filter: drop-shadow(0 0 8px #ff0) hue-rotate(0deg); }
+    50% { filter: drop-shadow(0 0 20px #0ff) hue-rotate(180deg) saturate(2); }
+  }
+  .square.selected .piece-wrap:not(.macaw) { animation: breathe 2.8s ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 5px #bd0000); }
+    50% { transform: scale(1.12) rotate(6deg); filter: drop-shadow(0 0 16px #bd0000); }
+  }
+  .square.selected .piece-wrap.macaw { animation: macawPulse 0.8s ease-in-out infinite; }
+
+  /* Winning move charge-up (normal pieces) */
+  .square.winning-charge .piece-wrap:not(.macaw) {
+    animation: gokuCharge 0.4s ease-out forwards, gokuHold 1.2s ease-in-out infinite 0.4s;
+  }
+  @keyframes gokuCharge {
+    0% { transform: scale(1); filter: drop-shadow(0 0 4px #FFD700); }
+    100% { transform: scale(1.18); filter: drop-shadow(0 0 22px #FFD700) drop-shadow(0 0 40px #fff); }
+  }
+  @keyframes gokuHold {
+    0%, 100% { transform: scale(1.18); filter: drop-shadow(0 0 22px #FFD700) drop-shadow(0 0 40px #fff); }
+    50% { transform: scale(1.22); filter: drop-shadow(0 0 28px #FFD700) drop-shadow(0 0 50px #fff); }
+  }
+
+  /* Crazy Macaw charge */
+  .square.winning-charge .piece-wrap.macaw {
+    animation: macawChaos 0.25s linear infinite;
+  }
+  @keyframes macawChaos {
+    0% { transform: scale(1.1) rotate(-8deg); filter: drop-shadow(0 0 15px #ff0) hue-rotate(0deg) saturate(2.5); }
+    25% { transform: scale(1.25) rotate(6deg); filter: drop-shadow(0 0 25px #0ff) hue-rotate(90deg) saturate(3); }
+    50% { transform: scale(1.35) rotate(-4deg); filter: drop-shadow(0 0 35px #f0f) hue-rotate(180deg) saturate(3.5); }
+    75% { transform: scale(1.2) rotate(8deg); filter: drop-shadow(0 0 28px #fff) hue-rotate(270deg) saturate(3); }
+    100% { transform: scale(1.1) rotate(-8deg); filter: drop-shadow(0 0 15px #ff0) hue-rotate(360deg) saturate(2.5); }
+  }
+
+  /* Last piece target glow */
+  .square.last-piece-target {
+    box-shadow: inset 0 0 0 4px #ff2222, 0 0 25px 8px rgba(255, 30, 30, 0.85);
+    animation: lastPiecePulse 1.1s ease-in-out infinite;
+  }
+  .square.last-piece-target .piece-wrap.macaw {
+    filter: drop-shadow(0 0 12px #ff2222);
+  }
+  @keyframes lastPiecePulse {
+    0%, 100% { box-shadow: inset 0 0 0 4px #ff2222, 0 0 25px 8px rgba(255, 30, 30, 0.85); }
+    50% { box-shadow: inset 0 0 0 6px #ff4444, 0 0 35px 12px rgba(255, 50, 50, 0.95); }
+  }
+
+  #glow-overlay { position: absolute; inset: 6px; pointer-events: none; z-index: 5; }
+  .row-halo { position: absolute; left: 0; width: 100%; height: 12.5%; border-radius: 3px; }
+  .row-halo.black, .row-halo.gold { box-shadow: 0 0 0 3px var(--gold), 0 0 18px 6px rgba(255,215,0,0.85); }
+  #right-panel { width: 170px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  #palette { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; min-height: 120px; }
+  .palette-piece { width: 60px; min-height: 56px; border: 2px solid #555; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #2a2a2a; position: relative; touch-action: manipulation; }
+  .palette-piece.selected { border-color: var(--gold); box-shadow: 0 0 12px 4px var(--gold); }
+  .vcr-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .vcr-controls button { min-width: 36px; padding: 4px 8px; min-height: 32px; }
+  .vcr-label { font-size: 12px; color: #bbb; text-align: center; font-family: "Times New Roman", Times, serif; }
+  .vcr-hidden { display: none !important; }
+  #rules-modal, #options-modal, #log-modal, #name-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+  #rules-modal.open, #options-modal.open, #log-modal.open, #name-modal.open { display: flex; }
+  #rules-content, #options-content, #log-content, #name-content { background: #1a1a1a; color: #eee; max-width: 720px; max-height: 85vh; overflow-y: auto; padding: 28px 32px; border-radius: 12px; border: 1px solid #444; box-shadow: 0 10px 40px rgba(0,0,0,0.6); line-height: 1.55; font-family: "Times New Roman", Times, serif; }
+  #options-content { max-width: 480px; }
+  #log-content { max-width: 640px; }
+  #name-content { max-width: 420px; }
+  .modal-title { color: #fff; text-align: center; font-size: 28px; margin: 0 0 16px; font-weight: 600; }
+  #rules-content h2, #options-content h2 { color: #bd0000; margin-top: 24px; border-bottom: 1px solid #444; padding-bottom: 4px; text-align: left; }
+  #rules-content h2:first-of-type, #options-content h2:first-of-type { margin-top: 0; }
+  #rules-content h2.macaw-heading { text-align: center; font-size: 1.15em; color: #8A8884; border-bottom: none; padding-bottom: 0; margin-top: 32px; }
+  #rules-content .macaw-divider { border: none; border-top: 2px dashed #555; margin: 24px 0 8px; }
+  #rules-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  #rules-content th, #rules-content td { border: 1px solid #444; padding: 8px 10px; text-align: left; }
+  #rules-content th { background: #222; }
+  #close-rules, #close-options, #close-log { float: right; background: #444; margin: -8px -8px 12px 12px; }
+  .option-row { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 15px; color: #fff; }
+  .option-row input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+  .hidden-control { display: none !important; }
+  #log-list { font-family: "Times New Roman", Times, serif; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .option-hr { border: none; border-top: 1px solid #444; margin: 16px 0; }
+
+  .coord-files, .coord-ranks {
+    position: absolute; pointer-events: none; font-size: 11px; font-weight: 600; color: #bbb; user-select: none; z-index: 4;
+  }
+  .coord-files { height: 18px; left: 6px; right: 6px; display: flex; justify-content: space-around; align-items: center; }
+  .coord-files.top { top: -18px; }
+  .coord-files.bottom { bottom: -18px; }
+  .coord-ranks { width: 18px; top: 6px; bottom: 6px; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+  .coord-ranks.left { left: -18px; }
+  .coord-ranks.right { right: -18px; }
+  .coord-label { line-height: 1; }
+
+  #name-modal .name-field { margin: 12px 0; }
+  #name-modal label { display: block; margin-bottom: 4px; font-size: 15px; }
+  #name-modal input[type="text"] { width: 100%; padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; font-family: "Times New Roman", Times, serif; }
+  #name-modal .name-buttons { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+  #clear-names { display: none; }
+
+  /* Placement hover effects */
+  .square.placement-empty:hover {
+    box-shadow: inset 0 0 0 3px rgba(255, 215, 0, 0.6);
+    background: rgba(255, 215, 0, 0.12);
+  }
+  .square.placement-occupied:hover {
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+    filter: brightness(1.15);
+  }
+
+  /* Win overlay */
+  #win-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 3000;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #win-text {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-family: "Arial Black", Arial, sans-serif;
+    font-size: 28vh;
+    color: #FFD700;
+    text-shadow: 0 0 20px #FFD700, 0 0 40px #FFD700, 0 0 80px #FFD700;
+    left: 100%;
+  }
+
+  /* Startup intro */
+  #intro-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 4000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+  }
+  #intro-text {
+    font-family: "Book Antiqua", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 8vh;
+    color: #fff;
+    text-align: center;
+    line-height: 1.4;
+    letter-spacing: 0.15em;
+    opacity: 0;
+    text-shadow: 0 0 0 #fff;
+    padding: 0 5vw;
+  }
+  #intro-text.show {
+    animation: introText 5s ease-in-out forwards;
+  }
+  @keyframes introText {
+    0%   { opacity: 0; text-shadow: 0 0 0 #fff; }
+    20%  { opacity: 1; text-shadow: 0 0 10px #fff; }
+    50%  { opacity: 1; text-shadow: 0 0 30px #fff, 0 0 60px #fff; }
+    80%  { opacity: 1; text-shadow: 0 0 10px #fff; }
+    100% { opacity: 0; text-shadow: 0 0 0 #fff; }
+  }
+
+  @media (max-width: 800px) {
+    #right-panel { width: 100%; max-width: 100%; }
+    #palette {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: min(92vw, 360px);
+      margin: 0 auto;
+      justify-items: center;
+    }
+    .palette-piece {
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 72px;
+      min-height: 0;
+      padding: 4px;
+    }
+    #intro-text {
+      font-size: 5.5vh;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #intro-text {
+      font-size: 4.2vh;
+      letter-spacing: 0.05em;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="intro-overlay">
+  <div id="intro-text">
+    SURRENDER<br>
+    ONLY<br>
+    TO<br>
+    GOD
+  </div>
+</div>
+
+<h1>CALDERA</h1>
+<div id="controls">
+  <label id="players-label">Game Type: <select id="players"><option value="ai" selected>You vs Computer</option><option value="pvp">2 Player (Pass & Play)</option></select></label>
+  <label id="mode-label">Style: <select id="mode"><option value="standard">Standard</option><option value="macaw">Macaw</option></select></label>
+  <label id="diff-label">Difficulty: <select id="diff"><option value="0">Easy</option><option value="1" selected>Intermediate</option><option value="2">Hard</option></select></label>
+  <button id="newgame">Start Game</button>
+  <button id="reset" class="hidden-control">Reset</button>
+  <button id="rules-btn">Rules</button>
+  <button id="options-btn">Options</button>
+  <button id="log-btn">Log</button>
+</div>
+<div id="game-area">
+  <div id="left-panel">
+    <div id="color-choice"><span id="color-prompt"></span><button id="choose-black">Play as Black</button><button id="choose-gold">Play as White</button></div>
+    <div id="status">Click Start Game to begin.</div>
+  </div>
+  <div class="board-wrapper">
+    <div class="board-padding">
+      <div class="board-stage">
+        <div class="coord-files top" id="coord-files-top"></div>
+        <div class="coord-files bottom" id="coord-files-bottom"></div>
+        <div class="coord-ranks left" id="coord-ranks-left"></div>
+        <div class="coord-ranks right" id="coord-ranks-right"></div>
+        <div id="board"></div>
+        <div id="glow-overlay"></div>
+      </div>
+    </div>
+    <div class="vcr-controls vcr-hidden" id="vcr-controls"><button id="vcr-prev">&lt;</button><button id="vcr-next">&gt;</button><button id="vcr-last">&gt;|</button></div>
+    <div id="vcr-label" class="vcr-label vcr-hidden">1 of 1</div>
+  </div>
+  <div id="right-panel"><div id="palette"></div></div>
+</div>
+
+<div id="name-modal">
+  <div id="name-content">
+    <div class="modal-title">Player Names</div>
+    <div id="name-fields"></div>
+    <div class="name-buttons">
+      <button id="cancel-names">Cancel</button>
+      <button id="clear-names">Clear</button>
+      <button id="confirm-names">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div id="rules-modal"><div id="rules-content"><button id="close-rules">Close</button><div class="modal-title">Rules</div>
+<p style="text-align:center; font-style:italic; margin:0 0 4px;">Both players are Lions commanding their own team of animals.</p>
+<p style="text-align:center; font-style:italic; margin:0 0 20px;">The winner becomes King of the Jungle.</p>
+<h2>Objective</h2><p>Be the last player with pieces remaining on the board.<br>The game is a draw if the same position occurs three times, or if 30 half-moves pass without a capture.</p>
+<h2>Setup</h2><ol><li>Both players roll a die. The higher roll chooses Black or White and places the first piece. Reroll on a tie.</li><li>Players take turns placing one piece at a time on their back rank until all 16 pieces are on the board.</li><li>The player who placed the first piece makes the first move.</li></ol>
+<h2>General Rules</h2><ul><li>You must move exactly one of your pieces each turn.</li><li>Capture by landing on an enemy piece.</li><li>You can never land on or capture your own pieces.</li><li>Non-jumping pieces are blocked by anything in their path (the Snake is the exception — it can pass through friendly pieces but is still stopped by enemies).</li><li>Jumping pieces can leap over both friendly and enemy pieces.</li><li>No piece can move off the board.</li></ul>
+<h2>Piece Movement</h2><table><tr><th>Piece</th><th>Movement</th></tr><tr><td>Elephant</td><td>Moves 1 square in any direction, or moves up to 3 squares orthogonally.</td></tr><tr><td>Spider</td><td>Moves 1 square in any direction, or jumps exactly 2 squares in any direction.</td></tr><tr><td>Scorpion</td><td>Moves 1 square in any direction.</td></tr><tr><td>Kangaroo</td><td>Jumps in a 3×2 or 2×3 pattern.</td></tr><tr><td>Snake</td><td>Moves in a 3×1 L-shape. Can pass through its own pieces. Blocked by enemy pieces.</td></tr><tr><td>Bat</td><td>Moves 1 square in any direction, or jumps exactly 3 squares diagonally.</td></tr><tr><td>Rhino</td><td>Moves up to 4 squares orthogonally.</td></tr><tr><td>Gorilla</td><td>Moves up to 3 squares in any direction.</td></tr></table>
+<h2>Special Rules</h2><ul><li>If a player has pieces but no legal moves, they lose immediately.</li><li>If the same position (same pieces, same player to move) occurs three times, the game is a draw.</li><li>If 30 half-moves (15 full turns) pass without a capture, the game is a draw.</li></ul>
+<h2>Winning</h2><ul><li>Win by capturing the opponent’s last piece.</li><li>Win if the opponent has pieces but no legal moves.</li><li>Draw by threefold repetition or the 30-move no-capture rule.</li></ul>
+<h2>Coordinates</h2>
+<p>Caldera coordinates use algebraic notation.</p>
+<ul>
+  <li>The board has 8 files (vertical columns) labeled a to h, left to right from Black’s perspective.</li>
+  <li>It has 8 ranks (horizontal rows) numbered 1 to 8, from nearest to farthest from Black.</li>
+  <li>Every square is named by its file letter followed by its rank number (e.g., e4, a1, h8).</li>
+  <li>Black’s pieces start on rank 1; White’s start on rank 8.</li>
+  <li>All official moves and positions are recorded this way.</li>
+</ul>
+<hr class="macaw-divider"><h2 class="macaw-heading">Macaw Mode</h2><p>Same rules as Standard, plus:</p><ul><li>Once every one of your remaining pieces has moved at least once, a Macaw appears for you on the safest empty square.</li><li>The Macaw can move to any empty square.</li><li>It captures using the movement of the last piece your opponent moved.</li><li>Only one Macaw can appear per player. If captured, it is gone permanently.</li><li>When the Macaw appears, the turn ends.</li></ul></div></div>
+
+<div id="options-modal">
+  <div id="options-content">
+    <button id="close-options">Close</button>
+    <div class="modal-title">Options</div>
+    <h2>Highlights</h2>
+    <div class="option-row"><input type="checkbox" id="opt-lastmove" checked><label for="opt-lastmove">Last Move (Grey)</label></div>
+    <div class="option-row"><input type="checkbox" id="opt-moves" checked><label for="opt-moves">Moves (Green / Red / Purple)</label></div>
+    <div class="option-row"><input type="checkbox" id="opt-mutual" checked><label for="opt-mutual">Mutual Threats (Orange)</label></div>
+    <div class="option-row"><input type="checkbox" id="opt-empty" checked><label for="opt-empty">Dangerous Moves (Yellow)</label></div>
+    <div class="option-row"><input type="checkbox" id="opt-risky" checked><label for="opt-risky">Unsafe Captures (Purple Triangles)</label></div>
+    <div class="option-row"><input type="checkbox" id="opt-threat"><label for="opt-threat">Threats (Yellow Triangles)</label></div>
+    <hr class="option-hr">
+    <div class="option-row"><input type="checkbox" id="opt-coords"><label for="opt-coords">Coordinates</label></div>
+    <hr class="option-hr">
+    <div class="option-row"><input type="checkbox" id="opt-dark"><label for="opt-dark">Dark</label></div>
+    <hr class="option-hr">
+    <div class="option-row"><input type="checkbox" id="opt-redtitle" checked><label for="opt-redtitle">Red Title</label></div>
+    <hr class="option-hr">
+    <p style="font-size:13px; color:#aaa; margin-top:20px;">
+      Grey Dashed = Last Piece Moved<br>
+      Grey Solid = Last Piece Origin<br>
+      Green = Safe Moves<br>
+      Red = Captures<br>
+      Purple = Opponent Safe Moves<br>
+      Orange = Mutual Threats<br>
+      Yellow = Dangerous Moves<br>
+      Purple Triangles = Unsafe Captures<br>
+      Yellow Triangles = Threats
+    </p>
+  </div>
+</div>
+
+<div id="log-modal">
+  <div id="log-content">
+    <button id="close-log">Close</button>
+    <div class="modal-title">Move Log</div>
+    <div id="log-list">(no moves yet)</div>
+  </div>
+</div>
+
+<div id="win-overlay">
+  <div id="win-text">THE EARTH IS YOURS.</div>
+</div>
+
+<script>
+const CalderaEngine = (() => {
+  const PIECE_TYPES = ['elephant','spider','scorpion','kangaroo','snake','bat','rhino','gorilla','macaw'];
+  const START_COUNTS = {elephant:1,spider:1,scorpion:1,kangaroo:1,snake:1,bat:1,rhino:1,gorilla:1};
+  const INITIALS = {elephant:'E',spider:'Sp',scorpion:'Sc',kangaroo:'K',snake:'Sn',bat:'B',rhino:'R',gorilla:'G',macaw:'M'};
+  const VALUES = {elephant:2,spider:3,scorpion:1,kangaroo:4,snake:5,bat:6,rhino:8,gorilla:9,macaw:7};
+  const CENTER_PREF = {elephant:0.25,spider:0.4,scorpion:0.15,kangaroo:0.65,snake:0.85,bat:1.1,rhino:1.4,gorilla:1.6};
+  const NO_CAPTURE_LIMIT = 30; const NO_CAPTURE_WARN_AT = 20; const HARD_AI_TIME_CAP_MS = 2500;
+  function createEmptyBoard(){return Array.from({length:8},()=>Array(8).fill(null));}
+  function cloneBoard(b){return b.map(r=>r.map(p=>p?{...p}:null));}
+  function cloneRemaining(r){return {black:{...r.black},gold:{...r.gold}};}
+  function freshRemaining(){return {black:{...START_COUNTS},gold:{...START_COUNTS}};}
+  function getActorLabel(m,n){return m==='ai'?(n===1?'You':'Computer'):(n===1?'Player 1':'Player 2');}
+  function colorName(c){return c==='black'?'Black':'White';}
+  function backRankFor(c){return c==='black'?7:0;}
+  function rollDie(){return Math.floor(Math.random()*6)+1;}
+  function isPathClearOfEnemies(board,r,c,path,color){for(const[dr,dc]of path){const nr=r+dr,nc=c+dc;if(nr<0||nr>7||nc<0||nc>7)return false;const p=board[nr][nc];if(p&&p.color!==color)return false;}return true;}
+  function getLegalMoves(board,r,c,macawAttackType=null){
+    const p=board[r][c];if(!p)return[];
+    const moves=[];const dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];const diags=[[-1,-1],[-1,1],[1,-1],[1,1]];const ortho=[[-1,0],[1,0],[0,-1],[0,1]];
+    function canLand(nr,nc){if(nr<0||nr>7||nc<0||nc>7)return false;const t=board[nr][nc];return !t||t.color!==p.color;}
+    if(p.type==='macaw'){
+      for(let nr=0;nr<8;nr++)for(let nc=0;nc<8;nc++)if(!board[nr][nc]&&(nr!==r||nc!==c))moves.push([nr,nc]);
+      if(macawAttackType){
+        const fake={...p,type:macawAttackType};
+        board[r][c]=fake;
+        const captureMoves=getLegalMoves(board,r,c);
+        board[r][c]=p;
+        for(const m of captureMoves)if(board[m[0]][m[1]]&&board[m[0]][m[1]].color!==p.color)moves.push(m);
+      }
+      return moves;
+    }
+    const type=p.type;
+    if(type==='elephant'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of ortho){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    else if(type==='spider'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of dirs){const nr=r+d[0]*2,nc=c+d[1]*2;if(canLand(nr,nc))moves.push([nr,nc]);}}
+    else if(type==='scorpion'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}}
+    else if(type==='kangaroo'){for(const[dr,dc]of[[3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]]){const nr=r+dr,nc=c+dc;if(canLand(nr,nc))moves.push([nr,nc]);}}
+    else if(type==='snake'){const snakeDeltas=[[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]];for(const[dr,dc]of snakeDeltas){const nr=r+dr,nc=c+dc;if(!canLand(nr,nc))continue;let clear=false;if(Math.abs(dr)===3){const pathLongFirst=[[Math.sign(dr),0],[2*Math.sign(dr),0],[3*Math.sign(dr),0]];const pathShortFirst=[[0,Math.sign(dc)],[Math.sign(dr),Math.sign(dc)],[2*Math.sign(dr),Math.sign(dc)],[3*Math.sign(dr),Math.sign(dc)]];clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color);}else{const pathLongFirst=[[0,Math.sign(dc)],[0,2*Math.sign(dc)],[0,3*Math.sign(dc)]];const pathShortFirst=[[Math.sign(dr),0],[Math.sign(dr),Math.sign(dc)],[Math.sign(dr),2*Math.sign(dc)],[Math.sign(dr),3*Math.sign(dc)]];clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color);}if(clear)moves.push([nr,nc]);}}
+    else if(type==='bat'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of diags){const nr=r+d[0]*3,nc=c+d[1]*3;if(canLand(nr,nc))moves.push([nr,nc]);}}
+    else if(type==='rhino'){for(const d of ortho){for(let dist=1;dist<=4;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    else if(type==='gorilla'){for(const d of dirs){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    return moves;
+  }
+  function countPieces(board,color){let n=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color)n++;return n;}
+  function hasAnyMove(board,color,macawAttackType=null){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color&&getLegalMoves(board,r,c,macawAttackType).length)return true;return false;}
+  function boardToKey(board){return board.map(row=>row.map(p=>p?p.color[0]+p.type[0]:'.').join('')).join('/');}
+  function evaluate(board,forColor,noCaptureCount=0,historyCounts=null){
+    let score=0,mobility=0,totalPieces=0;
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(!p)continue;totalPieces++;const v=VALUES[p.type]||5;score+=p.color===forColor?v:-v;if(p.color===forColor)mobility+=getLegalMoves(board,r,c).length*0.15;}
+    let total=score+mobility;
+    const isEndgame=totalPieces<=6;
+    if(isEndgame)total=score*1.4+mobility*1.8;
+    const key=boardToKey(board)+forColor;
+    const reps=historyCounts?(historyCounts[key]||0):0;
+    if(!isEndgame&&(reps>=2||noCaptureCount>=NO_CAPTURE_LIMIT-2))total*=0.3;
+    return total;
+  }
+  function getAllMoves(board,color,macawAttackType=null){
+    const moves=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const mover=board[r][c];
+      if(mover?.color===color){
+        getLegalMoves(board,r,c,macawAttackType).forEach(([tr,tc])=>{
+          const target=board[tr][tc];
+          let orderScore=0;
+          if(target)orderScore=(VALUES[target.type]||5)*20-(VALUES[mover.type]||5)+1000;
+          else orderScore=Math.abs(tr-3.5)+Math.abs(tc-3.5)*0.1;
+          moves.push({move:[r,c,tr,tc],orderScore});
+        });
+      }
+    }
+    moves.sort((a,b)=>b.orderScore-a.orderScore);
+    return moves.map(item=>item.move);
+  }
+  function quiescence(board,alpha,beta,aiCol,isMax,deadline,depthLeft=2,macawAttackType=null){
+    if(performance.now()>=deadline||depthLeft<=0)return evaluate(board,aiCol);
+    const standPat=evaluate(board,aiCol);
+    if(isMax){if(standPat>=beta)return beta;if(standPat>alpha)alpha=standPat;}
+    else{if(standPat<=alpha)return alpha;if(standPat<beta)beta=standPat;}
+    const color=isMax?aiCol:(aiCol==='black'?'gold':'black');
+    const captures=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const p=board[r][c];
+      if(p?.color===color){
+        getLegalMoves(board,r,c,macawAttackType).forEach(([tr,tc])=>{
+          if(board[tr][tc])captures.push([r,c,tr,tc]);
+        });
+      }
+    }
+    captures.sort((a,b)=>(VALUES[board[b[2]][b[3]].type]||5)-(VALUES[board[a[2]][a[3]].type]||5));
+    for(const m of captures){
+      const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+      board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+      const score=quiescence(board,alpha,beta,aiCol,!isMax,deadline,depthLeft-1,macawAttackType);
+      board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+      if(isMax){if(score>=beta)return beta;if(score>alpha)alpha=score;}
+      else{if(score<=alpha)return alpha;if(score<beta)beta=score;}
+      if(performance.now()>=deadline)break;
+    }
+    return isMax?alpha:beta;
+  }
+  function minimax(board,depth,isMax,alpha,beta,aiCol,noCaptureCount,historyCounts,deadline,macawAttackType=null){
+    const oppCol=aiCol==='black'?'gold':'black';
+    if(depth===0||countPieces(board,'black')===0||countPieces(board,'gold')===0||performance.now()>=deadline)
+      return quiescence(board,alpha,beta,aiCol,isMax,deadline,2,macawAttackType);
+    const color=isMax?aiCol:oppCol;
+    const moves=getAllMoves(board,color,macawAttackType);
+    if(!moves.length)return isMax?-800:800;
+    if(isMax){
+      let maxEval=-Infinity;
+      for(const m of moves){
+        const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+        board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+        const nextNoCap=captured?0:noCaptureCount+1;
+        const key=boardToKey(board)+oppCol;historyCounts[key]=(historyCounts[key]||0)+1;
+        const evalScore=minimax(board,depth-1,false,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+        historyCounts[key]-=1;
+        board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+        maxEval=Math.max(maxEval,evalScore);alpha=Math.max(alpha,evalScore);
+        if(beta<=alpha||performance.now()>=deadline)break;
+      }
+      return maxEval;
+    }else{
+      let minEval=Infinity;
+      for(const m of moves){
+        const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+        board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+        const nextNoCap=captured?0:noCaptureCount+1;
+        const key=boardToKey(board)+aiCol;historyCounts[key]=(historyCounts[key]||0)+1;
+        const evalScore=minimax(board,depth-1,true,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+        historyCounts[key]-=1;
+        board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+        minEval=Math.min(minEval,evalScore);beta=Math.min(beta,evalScore);
+        if(beta<=alpha||performance.now()>=deadline)break;
+      }
+      return minEval;
+    }
+  }
+  function chooseAiMove(board,aiCol,diff,context={}){
+    const noCaptureCount=context.noCaptureCount||0;const history=context.history||[];
+    const macawAttackType=context.macawAttackType||null;
+    const moves=getAllMoves(board,aiCol,macawAttackType);if(!moves.length)return null;
+    if(diff===0){
+      let bestScore=-Infinity,candidates=[];
+      for(const m of moves){
+        const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+        board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+        let score=evaluate(board,aiCol,noCaptureCount)*0.4;
+        if(captured)score+=(VALUES[captured.type]||5)*1.2;
+        const opp=aiCol==='black'?'gold':'black';
+        let attacked=false;
+        for(let r=0;r<8&&!attacked;r++)for(let c=0;c<8&&!attacked;c++){
+          const p=board[r][c];if(p&&p.color===opp){
+            const om=getLegalMoves(board,r,c,macawAttackType);
+            if(om.some(([mr,mc])=>mr===tr&&mc===tc))attacked=true;
+          }
+        }
+        if(attacked)score-=(VALUES[board[tr][tc].type]||5)*3;
+        board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+        if(score>bestScore+0.5){bestScore=score;candidates=[m];}
+        else if(score>bestScore-1.5)candidates.push(m);
+      }
+      return candidates[Math.floor(Math.random()*candidates.length)]||moves[0];
+    }
+    if(diff===1){
+      const oppCol=aiCol==='black'?'gold':'black';
+      const historyCounts={};for(const k of history)historyCounts[k]=(historyCounts[k]||0)+1;
+      const deadline=performance.now()+600;
+      let best=-Infinity,bestMove=moves[0];
+      for(const m of moves){
+        const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+        board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+        const nextNoCap=captured?0:noCaptureCount+1;
+        const key=boardToKey(board)+oppCol;historyCounts[key]=(historyCounts[key]||0)+1;
+        const score=minimax(board,1,false,-Infinity,Infinity,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+        historyCounts[key]-=1;
+        board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+        if(score>best){best=score;bestMove=m;}
+        if(performance.now()>=deadline)break;
+      }
+      return bestMove;
+    }
+    const totalPieces=countPieces(board,'black')+countPieces(board,'gold');
+    let depth=3;
+    if(totalPieces<=6)depth=4;
+    if(totalPieces<=3)depth=5;
+    const oppCol=aiCol==='black'?'gold':'black';
+    const historyCounts={};for(const k of history)historyCounts[k]=(historyCounts[k]||0)+1;
+    const deadline=performance.now()+HARD_AI_TIME_CAP_MS;
+    let best=-Infinity,bestMove=moves[0];
+    for(const m of moves.slice(0,24)){
+      const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
+      board[tr][tc]=board[fr][fc];board[fr][fc]=null;
+      const nextNoCap=captured?0:noCaptureCount+1;
+      const key=boardToKey(board)+oppCol;historyCounts[key]=(historyCounts[key]||0)+1;
+      const score=minimax(board,depth-1,false,-Infinity,Infinity,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+      historyCounts[key]-=1;
+      board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
+      if(score>best){best=score;bestMove=m;}
+      if(performance.now()>=deadline)break;
+    }
+    return bestMove;
+  }
+  function chooseAiPlacement(board,remaining,aiCol){
+    const availableTypes=PIECE_TYPES.filter(t=>t!=='macaw'&&remaining[aiCol][t]>0);if(!availableTypes.length)return null;
+    const emptyCols=[];const row=backRankFor(aiCol);
+    for(let c=0;c<8;c++)if(!board[row][c])emptyCols.push(c);if(!emptyCols.length)return null;
+    let bestScore=-Infinity,bestChoices=[];
+    for(const type of availableTypes){
+      for(const c of emptyCols){
+        const centerDist=Math.abs(c-3.5);
+        const centerScore=(4-centerDist)*(CENTER_PREF[type]||0.5);
+        let clumpPenalty=0;
+        if(c>0&&board[row][c-1])clumpPenalty+=(VALUES[board[row][c-1].type]||5)*(type==='rhino'||type==='gorilla'||type==='bat'?0.35:0.12);
+        if(c<7&&board[row][c+1])clumpPenalty+=(VALUES[board[row][c+1].type]||5)*(type==='rhino'||type==='gorilla'||type==='bat'?0.35:0.12);
+        const score=centerScore-clumpPenalty+Math.random()*0.25;
+        if(score>bestScore+0.01){bestScore=score;bestChoices=[{type,c}];}
+        else if(Math.abs(score-bestScore)<0.01)bestChoices.push({type,c});
+      }
+    }
+    return bestChoices[Math.floor(Math.random()*bestChoices.length)];
+  }
+  function formatPlayStatus(turn,noCaptureCount){const base=turn==='gold'?'White to move.':'Black to move.';if(noCaptureCount>=NO_CAPTURE_WARN_AT)return `${base.slice(0,-1)} (No-capture: ${noCaptureCount} / ${NO_CAPTURE_LIMIT}).`;return base;}
+  return {PIECE_TYPES,START_COUNTS,INITIALS,NO_CAPTURE_LIMIT,NO_CAPTURE_WARN_AT,createEmptyBoard,cloneBoard,cloneRemaining,freshRemaining,getActorLabel,colorName,backRankFor,rollDie,getLegalMoves,countPieces,hasAnyMove,boardToKey,chooseAiMove,chooseAiPlacement,formatPlayStatus,VALUES};
+})();
+
+(() => {
+  const boardEl=document.getElementById('board');const glowOverlayEl=document.getElementById('glow-overlay');const statusEl=document.getElementById('status');const paletteEl=document.getElementById('palette');const playersSel=document.getElementById('players');const playersLabel=document.getElementById('players-label');const modeSel=document.getElementById('mode');const modeLabel=document.getElementById('mode-label');const diffSel=document.getElementById('diff');const diffLabel=document.getElementById('diff-label');const newGameBtn=document.getElementById('newgame');const resetBtn=document.getElementById('reset');const rulesModal=document.getElementById('rules-modal');const optionsModal=document.getElementById('options-modal');const logModal=document.getElementById('log-modal');const logList=document.getElementById('log-list');const colorChoiceEl=document.getElementById('color-choice');const colorPrompt=document.getElementById('color-prompt');const chooseBlackBtn=document.getElementById('choose-black');const chooseGoldBtn=document.getElementById('choose-gold');const vcrControlsEl=document.getElementById('vcr-controls');const vcrPrevBtn=document.getElementById('vcr-prev');const vcrNextBtn=document.getElementById('vcr-next');const vcrLastBtn=document.getElementById('vcr-last');const vcrLabelEl=document.getElementById('vcr-label');
+  const coordFilesTop=document.getElementById('coord-files-top');
+  const coordFilesBottom=document.getElementById('coord-files-bottom');
+  const coordRanksLeft=document.getElementById('coord-ranks-left');
+  const coordRanksRight=document.getElementById('coord-ranks-right');
+  const nameModal=document.getElementById('name-modal');
+  const nameFields=document.getElementById('name-fields');
+  const confirmNamesBtn=document.getElementById('confirm-names');
+  const clearNamesBtn=document.getElementById('clear-names');
+  const cancelNamesBtn=document.getElementById('cancel-names');
+  const logBtn=document.getElementById('log-btn');
+  const winOverlay=document.getElementById('win-overlay');
+  const winText=document.getElementById('win-text');
+  const introOverlay=document.getElementById('intro-overlay');
+  const introText=document.getElementById('intro-text');
+
+  function runIntro() {
+    setTimeout(() => {
+      introText.classList.add('show');
+      setTimeout(() => {
+        introOverlay.style.opacity = '0';
+        setTimeout(() => {
+          introOverlay.style.display = 'none';
+        }, 1000);
+      }, 5000);
+    }, 1000);
+  }
+  runIntro();
+
+  document.getElementById('rules-btn').onclick=()=>rulesModal.classList.add('open');document.getElementById('close-rules').onclick=()=>rulesModal.classList.remove('open');rulesModal.onclick=e=>{if(e.target===rulesModal)rulesModal.classList.remove('open');};
+  document.getElementById('options-btn').onclick=()=>optionsModal.classList.add('open');document.getElementById('close-options').onclick=()=>optionsModal.classList.remove('open');optionsModal.onclick=e=>{if(e.target===optionsModal)optionsModal.classList.remove('open');};
+  logBtn.onclick=()=>{logModal.classList.add('open');updateLogDisplay();};
+  document.getElementById('close-log').onclick=()=>logModal.classList.remove('open');logModal.onclick=e=>{if(e.target===logModal)logModal.classList.remove('open');};
+
+  const optMoves=document.getElementById('opt-moves');const optMutual=document.getElementById('opt-mutual');const optThreat=document.getElementById('opt-threat');const optEmpty=document.getElementById('opt-empty');const optRisky=document.getElementById('opt-risky');const optLastMove=document.getElementById('opt-lastmove');const optCoords=document.getElementById('opt-coords');const optDark=document.getElementById('opt-dark');const optRedTitle=document.getElementById('opt-redtitle');
+  const options={moves:true,mutual:true,threat:false,empty:true,risky:true,lastmove:true,coords:false,dark:false,redtitle:true};
+  optMoves.onchange=()=>{options.moves=optMoves.checked;render();};
+  optMutual.onchange=()=>{options.mutual=optMutual.checked;render();};
+  optThreat.onchange=()=>{options.threat=optThreat.checked;render();};
+  optEmpty.onchange=()=>{options.empty=optEmpty.checked;render();};
+  optRisky.onchange=()=>{options.risky=optRisky.checked;render();};
+  optLastMove.onchange=()=>{options.lastmove=optLastMove.checked;render();};
+  optCoords.onchange=()=>{options.coords=optCoords.checked;updateCoordinates();};
+  optDark.onchange=()=>{
+    options.dark=optDark.checked;
+    document.body.classList.toggle('dark-mode', options.dark);
+    updateTitle();
+  };
+  optRedTitle.onchange=()=>{
+    options.redtitle=optRedTitle.checked;
+    updateTitle();
+  };
+
+  const EMOJI={elephant:'🐘',spider:'🕷️',scorpion:'🦂',kangaroo:'🦘',snake:'𓆙',bat:'🦇',rhino:'🦏',gorilla:'🦍',macaw:'🦜'};const pieceCache={};
+  function recolorEmoji(type,color){const key=`${type}_${color}`;if(pieceCache[key])return pieceCache[key];try{const canvas=document.createElement('canvas');canvas.width=80;canvas.height=80;const ctx=canvas.getContext('2d');ctx.font='60px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(EMOJI[type],40,48);const imageData=ctx.getImageData(0,0,80,80);const data=imageData.data;for(let i=0;i<data.length;i+=4){if(data[i+3]>40){if(color==='black'){data[i]=15;data[i+1]=15;data[i+2]=15;}else{data[i]=240;data[i+1]=240;data[i+2]=240;}data[i+3]=255;}}ctx.putImageData(imageData,0,0);pieceCache[key]=canvas.toDataURL();}catch{pieceCache[key]=null;}return pieceCache[key];}
+  function preloadPieceCache(){for(const type of CalderaEngine.PIECE_TYPES){recolorEmoji(type,'black');recolorEmoji(type,'gold');}}
+  function renderPieceMarkup(type,color){
+    const url=recolorEmoji(type,color);
+    const extraClass = type === 'macaw' ? ' macaw' : '';
+    return url
+      ? `<div class="piece-wrap${extraClass}"><img class="piece-img" src="${url}" alt="${type}"></div>`
+      : `<div class="piece-wrap${extraClass}">${CalderaEngine.INITIALS[type]}</div>`;
+  }
+  let activeTimers=[];function schedule(fn,ms){const id=setTimeout(()=>{activeTimers=activeTimers.filter(t=>t!==id);fn();},ms);activeTimers.push(id);return id;}function clearAllTimers(){for(const id of activeTimers)clearTimeout(id);activeTimers=[];}
+  let board=CalderaEngine.createEmptyBoard();let turn='black';let selected=null;let oppSelected=null;let placingPiece=null;let remaining=CalderaEngine.freshRemaining();let gameOver=false;let gameStarted=false;let placing=false;let isRolling=false;let rollRound=0;let firstPlacer=null;let humanColor=null;let history=[];let noCaptureCount=0;let statusMessage='Click Start Game to begin.';let snapshots=[];let snapshotIndex=-1;let lastMoveFrom=null;let lastMoveTo=null;
+  let movedPieces={black:new Set(),gold:new Set()};let macawSpawned={black:false,gold:false};let lastEnemyMoveType={black:null,gold:null};
+  let pieceId = 0;
+  let boardFlipped = false;
+  let moveLog = [];
+  let playerNames = { p1: '', p2: '', computer: '' };
+  let savedNames = { ai: { you: '', computer: '' }, pvp: { p1: '', p2: '' } };
+  let lastCapture = null;
+  let recentMacawSpawn = null;
+  let winnerIsPlayer1 = true;
+  let winCancelTimer = null;
+
+  const PALETTE_ORDER = ['gorilla','snake','kangaroo','rhino','elephant','scorpion','spider','bat'];
+
+  function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+
+  function getDisplayName(slot) {
+    if (playersSel.value === 'ai') {
+      return slot === 1 ? (playerNames.p1 || 'You') : (playerNames.computer || 'Computer');
+    }
+    return slot === 1 ? (playerNames.p1 || 'Player 1') : (playerNames.p2 || 'Player 2');
+  }
+
+  function getPlacementName(slot) {
+    const name = getDisplayName(slot);
+    if (playersSel.value === 'ai' && slot === 2 && name !== 'Computer') {
+      return `${name} [Computer]`;
+    }
+    return name;
+  }
+
+  function getTurnName(color) {
+    if (playersSel.value === 'ai') {
+      return color === humanColor ? getDisplayName(1) : getDisplayName(2);
+    }
+    return color === firstPlacer ? (winnerIsPlayer1 ? getDisplayName(1) : getDisplayName(2))
+                                 : (winnerIsPlayer1 ? getDisplayName(2) : getDisplayName(1));
+  }
+
+  function getThinkingMessage() {
+    return `${getDisplayName(2)} is thinking …`;
+  }
+
+  function appendNoCaptureWarning(msg) {
+    if (noCaptureCount >= CalderaEngine.NO_CAPTURE_WARN_AT) {
+      return `${msg} (No-capture: ${noCaptureCount} / ${CalderaEngine.NO_CAPTURE_LIMIT})`;
+    }
+    return msg;
+  }
+
+  function getStatusForTurn(color) {
+    let msg;
+    if (recentMacawSpawn) {
+      const colorName = recentMacawSpawn === 'black' ? 'Black' : 'White';
+      const turnPhrase = (playersSel.value === 'ai' && color === humanColor) ? 'Your turn.' : `${getTurnName(color)}'s turn.`;
+      msg = `The ${colorName} Macaw has appeared. ${turnPhrase}`;
+      recentMacawSpawn = null;
+    } else if (lastCapture && lastCapture.victimColor === color) {
+      msg = `Avenge your ${capitalize(lastCapture.piece)}.`;
+      lastCapture = null;
+    } else if (playersSel.value === 'ai' && color === humanColor) {
+      msg = 'Your turn.';
+    } else {
+      msg = `${getTurnName(color)}'s turn.`;
+    }
+    return appendNoCaptureWarning(msg);
+  }
+
+  function showNameModal() {
+    const isAI = playersSel.value === 'ai';
+    nameFields.innerHTML = isAI
+      ? `<div class="name-field"><label>Your Name</label><input type="text" id="name-you" maxlength="12" value="${savedNames.ai.you || ''}" placeholder="You"></div>
+         <div class="name-field"><label>Computer’s Name</label><input type="text" id="name-computer" maxlength="12" value="${savedNames.ai.computer || ''}" placeholder="Computer"></div>`
+      : `<div class="name-field"><label>Player 1</label><input type="text" id="name-p1" maxlength="12" value="${savedNames.pvp.p1 || ''}" placeholder="Player 1"></div>
+         <div class="name-field"><label>Player 2</label><input type="text" id="name-p2" maxlength="12" value="${savedNames.pvp.p2 || ''}" placeholder="Player 2"></div>`;
+    const inputs = nameFields.querySelectorAll('input');
+    function checkClear() {
+      let show = false;
+      if (isAI) {
+        show = (inputs[0].value.trim() !== '' && inputs[0].value.trim() !== 'You') ||
+               (inputs[1].value.trim() !== '' && inputs[1].value.trim() !== 'Computer');
+      } else {
+        show = (inputs[0].value.trim() !== '' && inputs[0].value.trim() !== 'Player 1') ||
+               (inputs[1].value.trim() !== '' && inputs[1].value.trim() !== 'Player 2');
+      }
+      clearNamesBtn.style.display = show ? 'inline-block' : 'none';
+    }
+    inputs.forEach(inp => inp.oninput = checkClear);
+    checkClear();
+    nameModal.classList.add('open');
+  }
+
+  confirmNamesBtn.onclick = () => {
+    const isAI = playersSel.value === 'ai';
+    if (isAI) {
+      const youVal = document.getElementById('name-you').value.trim();
+      const compVal = document.getElementById('name-computer').value.trim();
+      playerNames.p1 = youVal;
+      playerNames.computer = compVal;
+      savedNames.ai.you = youVal;
+      savedNames.ai.computer = compVal;
+    } else {
+      const v1 = document.getElementById('name-p1').value.trim();
+      const v2 = document.getElementById('name-p2').value.trim();
+      playerNames.p1 = v1;
+      playerNames.p2 = v2;
+      savedNames.pvp.p1 = v1;
+      savedNames.pvp.p2 = v2;
+    }
+    nameModal.classList.remove('open');
+    beginGame();
+  };
+
+  clearNamesBtn.onclick = () => {
+    const isAI = playersSel.value === 'ai';
+    if (isAI) {
+      document.getElementById('name-you').value = '';
+      document.getElementById('name-computer').value = '';
+      savedNames.ai.you = '';
+      savedNames.ai.computer = '';
+    } else {
+      document.getElementById('name-p1').value = '';
+      document.getElementById('name-p2').value = '';
+      savedNames.pvp.p1 = '';
+      savedNames.pvp.p2 = '';
+    }
+    clearNamesBtn.style.display = 'none';
+  };
+
+  cancelNamesBtn.onclick = () => {
+    nameModal.classList.remove('open');
+  };
+
+  function sqToCoord(r, c) {
+    const file = 'abcdefgh'[c];
+    const rank = String(8 - r);
+    return file + rank;
+  }
+
+  function updateCoordinates() {
+    const show = options.coords;
+    coordFilesTop.style.display = show ? 'flex' : 'none';
+    coordFilesBottom.style.display = show ? 'flex' : 'none';
+    coordRanksLeft.style.display = show ? 'flex' : 'none';
+    coordRanksRight.style.display = show ? 'flex' : 'none';
+    if (!show) return;
+
+    const files = boardFlipped ? ['h','g','f','e','d','c','b','a'] : ['a','b','c','d','e','f','g','h'];
+    const ranks = boardFlipped ? ['1','2','3','4','5','6','7','8'] : ['8','7','6','5','4','3','2','1'];
+
+    coordFilesTop.innerHTML = files.map(f => `<span class="coord-label">${f}</span>`).join('');
+    coordFilesBottom.innerHTML = files.map(f => `<span class="coord-label">${f}</span>`).join('');
+    coordRanksLeft.innerHTML = ranks.map(r => `<span class="coord-label">${r}</span>`).join('');
+    coordRanksRight.innerHTML = ranks.map(r => `<span class="coord-label">${r}</span>`).join('');
+  }
+
+  function updateLogDisplay() {
+    if (moveLog.length === 0) {
+      logList.textContent = '(no moves yet)';
+      return;
+    }
+    const placementCount = 2;
+    const lines = moveLog.map((line, i) => {
+      if (i < placementCount) return line;
+      return `${i - placementCount + 1}. ${line}`;
+    });
+    logList.textContent = lines.join('\n');
+  }
+
+  function updateBoardOrientation() {
+    let shouldFlip = false;
+    if (playersSel.value === 'pvp') {
+      shouldFlip = turn === 'gold';
+    } else if (playersSel.value === 'ai' && humanColor) {
+      shouldFlip = humanColor === 'gold';
+    }
+    if (shouldFlip !== boardFlipped) {
+      boardFlipped = shouldFlip;
+      const squares = Array.from(boardEl.children);
+      squares.reverse().forEach(sq => boardEl.appendChild(sq));
+    }
+    updateCoordinates();
+  }
+
+  function makeSnapshot(){return{board:CalderaEngine.cloneBoard(board),remaining:CalderaEngine.cloneRemaining(remaining),turn,placing,firstPlacer,humanColor,gameOver,history:[...history],noCaptureCount,statusMessage,lastMoveFrom,lastMoveTo,movedPieces:{black:new Set(movedPieces.black),gold:new Set(movedPieces.gold)},macawSpawned:{...macawSpawned},lastEnemyMoveType:{...lastEnemyMoveType},pieceId,moveLog:[...moveLog],lastCapture,recentMacawSpawn,winnerIsPlayer1};}
+  function recordSnapshot(){snapshots=snapshots.slice(0,snapshotIndex+1);snapshots.push(makeSnapshot());snapshotIndex=snapshots.length-1;}
+  function applySnapshot(idx){
+    if(idx<0||idx>=snapshots.length)return false;
+    clearAllTimers();
+    const snap=snapshots[idx];
+    board=CalderaEngine.cloneBoard(snap.board);
+    remaining=CalderaEngine.cloneRemaining(snap.remaining);
+    turn=snap.turn;
+    placing=snap.placing;
+    firstPlacer=snap.firstPlacer;
+    humanColor=snap.humanColor;
+    gameOver=snap.gameOver;
+    history=[...snap.history];
+    noCaptureCount=snap.noCaptureCount;
+    statusMessage=snap.statusMessage;
+    lastMoveFrom=snap.lastMoveFrom;
+    lastMoveTo=snap.lastMoveTo;
+    movedPieces={black:new Set(snap.movedPieces.black),gold:new Set(snap.movedPieces.gold)};
+    macawSpawned={...snap.macawSpawned};
+    lastEnemyMoveType={...snap.lastEnemyMoveType};
+    pieceId=snap.pieceId;
+    moveLog=[...snap.moveLog];
+    lastCapture=snap.lastCapture;
+    recentMacawSpawn=snap.recentMacawSpawn;
+    winnerIsPlayer1=snap.winnerIsPlayer1;
+    isRolling=false;
+    selected=null;
+    oppSelected=null;
+    placingPiece=null;
+    colorChoiceEl.style.display='none';
+    snapshotIndex=idx;
+    if (idx < snapshots.length - 1 && statusMessage.includes('is thinking')) {
+      statusMessage = getThinkingMessage() + ' (already played).';
+    }
+    updateLogDisplay();
+    render();
+    return true;
+  }
+  function aiColor(){return humanColor==='black'?'gold':'black';}
+  function isAiTurn(){return playersSel.value==='ai' && turn===aiColor();}
+  function getMacawAttackType(forColor){return lastEnemyMoveType[forColor];}
+  const squareEls=[];const squareSignatures=Array(64).fill('');
+  function createBoard(){
+    boardEl.innerHTML='';
+    squareEls.length=0;
+    squareSignatures.fill('');
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const sq=document.createElement('div');
+      sq.className='square '+((r+c)%2?'dark':'light');
+      sq.onclick=()=>onSquareClick(r,c);
+      boardEl.appendChild(sq);
+      squareEls.push(sq);
+    }
+    boardFlipped = false;
+    updateBoardOrientation();
+  }
+  function isSquareAttackedByOpponent(board,r,c,attackerColor,macawAttackType=null){
+    for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){
+      const p=board[ar][ac];
+      if(p&&p.color===attackerColor){
+        const moves=CalderaEngine.getLegalMoves(board,ar,ac,macawAttackType);
+        if(moves.some(([mr,mc])=>mr===r&&mc===c))return true;
+      }
+    }
+    return false;
+  }
+  function computeThreatMap(refPos){
+    const threatMap=new Map();if(!refPos)return threatMap;const refPiece=board[refPos[0]][refPos[1]];if(!refPiece)return threatMap;
+    const macawAtk=getMacawAttackType(refPiece.color);
+    const refMoves=CalderaEngine.getLegalMoves(board,refPos[0],refPos[1],macawAtk);
+    const refCanCapture=new Set(refMoves.filter(([tr,tc])=>board[tr][tc]&&board[tr][tc].color!==refPiece.color).map(([tr,tc])=>`${tr},${tc}`));
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(p&&p.color!==refPiece.color){const moves=CalderaEngine.getLegalMoves(board,r,c,getMacawAttackType(p.color));if(moves.some(([mr,mc])=>mr===refPos[0]&&mc===refPos[1])){const key=`${r},${c}`;if(refCanCapture.has(key)){if(options.mutual)threatMap.set(key,'mutual');}else{if(options.threat)threatMap.set(key,'threat');}}}}
+    if(options.empty){for(const[tr,tc]of refMoves){if(board[tr][tc])continue;let attacked=false;for(let r=0;r<8&&!attacked;r++)for(let c=0;c<8&&!attacked;c++){const p=board[r][c];if(p&&p.color!==refPiece.color&&p.type!=='macaw'){const moves=CalderaEngine.getLegalMoves(board,r,c,getMacawAttackType(p.color));if(moves.some(([mr,mc])=>mr===tr&&mc===tc))attacked=true;}}if(attacked)threatMap.set(`${tr},${tc}`,'threat');}}
+    return threatMap;
+  }
+  function findSafestSquare(forColor){
+    const opp=forColor==='black'?'gold':'black';
+    let best=null,bestScore=-Infinity;
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      if(board[r][c])continue;
+      let attackers=0;
+      for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){
+        const p=board[ar][ac];
+        if(p&&p.color===opp&&p.type!=='macaw'){
+          const moves=CalderaEngine.getLegalMoves(board,ar,ac,getMacawAttackType(opp));
+          if(moves.some(([mr,mc])=>mr===r&&mc===c))attackers++;
+        }
+      }
+      let minDist=99;
+      for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){
+        const p=board[ar][ac];
+        if(p&&p.color===opp)minDist=Math.min(minDist,Math.abs(ar-r)+Math.abs(ac-c));
+      }
+      const score=(attackers===0?1000:0)-attackers*50+minDist*2;
+      if(score>bestScore){bestScore=score;best=[r,c];}
+    }
+    return best;
+  }
+  function checkAndSpawnMacaw(color){
+    if(modeSel.value!=='macaw'||macawSpawned[color])return;
+    const remainingPieces=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const p=board[r][c];
+      if(p&&p.color===color&&p.type!=='macaw')remainingPieces.push(p);
+    }
+    if(remainingPieces.length===0)return;
+    const allMoved=remainingPieces.every(p=>movedPieces[color].has(p.id));
+    if(allMoved){
+      const pos=findSafestSquare(color);
+      if(pos){
+        board[pos[0]][pos[1]]={type:'macaw',color,id:pieceId++};
+        macawSpawned[color]=true;
+        recentMacawSpawn = color;
+        const coord = sqToCoord(pos[0], pos[1]);
+        moveLog.push(`${CalderaEngine.colorName(color)} Macaw appears on ${coord}`);
+      }
+    }
+  }
+  function updateDifficultyState(){diffSel.disabled=playersSel.value==='pvp';}
+  function updateTitle() {
+    const h1 = document.querySelector('h1');
+    if (!h1) return;
+    const isDark = options.dark;
+    const isInGame = gameStarted;
+    const redOn = options.redtitle;
+    const shouldHide = isDark && isInGame && !redOn;
+    h1.style.display = shouldHide ? 'none' : '';
+    if (shouldHide) return;
+    if (!redOn) {
+      h1.style.color = '#fff';
+      h1.style.animation = 'none';
+    } else {
+      h1.style.animation = 'breathe 2.8s ease-in-out infinite';
+      h1.style.color = '#000';
+    }
+  }
+  function updateControlsVisibility(){
+    const inGame=gameStarted;
+    document.body.classList.toggle('in-game', inGame);
+    playersLabel.classList.toggle('hidden-control',inGame);
+    modeLabel.classList.toggle('hidden-control',inGame);
+    newGameBtn.classList.toggle('hidden-control',inGame);
+    resetBtn.classList.toggle('hidden-control', !inGame);
+    diffLabel.classList.toggle('hidden-control',inGame&&playersSel.value==='pvp');
+    logBtn.classList.toggle('hidden-control', !inGame);
+    updateDifficultyState();
+    updateTitle();
+  }
+  function cancelWinSequence() {
+    if (winCancelTimer) clearTimeout(winCancelTimer);
+    winOverlay.style.display = 'none';
+    winText.style.visibility = 'visible';
+    winText.style.animation = 'none';
+    winOverlay.onclick = null;
+  }
+  function showWinSequence(winnerName) {
+    const displayName = (winnerName || 'You').toUpperCase();
+    winText.textContent = `THE EARTH IS YOURS ${displayName}.`;
+    winText.style.visibility = 'visible';
+    winOverlay.style.display = 'block';
+    winText.style.animation = 'none';
+    void winText.offsetWidth;
+
+    const textWidth = winText.scrollWidth;
+    const viewportWidth = window.innerWidth;
+    const startLeft = viewportWidth;
+    const endLeft = -textWidth - 50;
+    const distance = startLeft - endLeft;
+
+    const speed = 280;
+    const duration = Math.max(5, distance / speed);
+
+    winText.style.left = startLeft + 'px';
+    const anim = winText.animate([
+      { left: startLeft + 'px' },
+      { left: endLeft + 'px' }
+    ], {
+      duration: duration * 1000,
+      easing: 'linear',
+      fill: 'forwards'
+    });
+
+    anim.onfinish = () => {
+      winText.style.visibility = 'hidden';
+    };
+
+    winOverlay.onclick = cancelWinSequence;
+    winCancelTimer = setTimeout(() => {
+      setTimeout(() => {
+        winOverlay.style.display = 'none';
+        winText.style.visibility = 'visible';
+        winOverlay.onclick = null;
+      }, 2000);
+    }, duration * 1000);
+  }
+  function render(){
+    statusEl.textContent=statusMessage;
+    updateControlsVisibility();
+
+    let winningMoveTarget = null;
+    if (selected && !placing && !isRolling && gameStarted && !isAiTurn()) {
+      const oppColor = turn === 'black' ? 'gold' : 'black';
+      if (CalderaEngine.countPieces(board, oppColor) === 1) {
+        const moves = CalderaEngine.getLegalMoves(board, selected[0], selected[1], getMacawAttackType(turn));
+        for (const [tr, tc] of moves) {
+          if (board[tr][tc] && board[tr][tc].color === oppColor) {
+            winningMoveTarget = [tr, tc];
+            break;
+          }
+        }
+      }
+    }
+
+    const validMap=new Map();
+    if (!winningMoveTarget) {
+      const macawAtkSel=selected?getMacawAttackType(board[selected[0]][selected[1]]?.color):null;
+      const macawAtkOpp=oppSelected?getMacawAttackType(board[oppSelected[0]][oppSelected[1]]?.color):null;
+      if(options.moves){
+        if(selected&&!placing&&!isRolling&&gameStarted){
+          const moves=CalderaEngine.getLegalMoves(board,selected[0],selected[1],macawAtkSel);
+          for(const[r,c]of moves){
+            const key=`${r},${c}`;
+            validMap.set(key,board[r][c]?'capture':'highlight');
+          }
+        }
+        if(oppSelected&&!placing&&!isRolling&&gameStarted){
+          const moves=CalderaEngine.getLegalMoves(board,oppSelected[0],oppSelected[1],macawAtkOpp);
+          for(const[r,c]of moves){
+            const key=`${r},${c}`;
+            if(!validMap.has(key))validMap.set(key,board[r][c]?'capture':'opp-highlight');
+          }
+        }
+      }
+      const threatMap=computeThreatMap(selected||oppSelected);for(const[key,type]of threatMap)validMap.set(key,type);
+      if(options.risky&&!placing&&!isRolling&&gameStarted){
+        const refs=[];if(selected)refs.push(selected);if(oppSelected)refs.push(oppSelected);
+        for(const ref of refs){
+          const refPiece=board[ref[0]][ref[1]];if(!refPiece)continue;
+          const atk=getMacawAttackType(refPiece.color);
+          const moves=CalderaEngine.getLegalMoves(board,ref[0],ref[1],atk);
+          for(const[tr,tc]of moves){
+            if(!board[tr][tc]||board[tr][tc].color===refPiece.color)continue;
+            const key=`${tr},${tc}`;if(validMap.get(key)!=='capture')continue;
+            const captured=board[tr][tc];board[tr][tc]=refPiece;board[ref[0]][ref[1]]=null;
+            const opp=refPiece.color==='black'?'gold':'black';
+            const hanging=isSquareAttackedByOpponent(board,tr,tc,opp,getMacawAttackType(opp));
+            board[ref[0]][ref[1]]=refPiece;board[tr][tc]=captured;
+            if(hanging)validMap.set(key,'risky');
+          }
+        }
+      }
+    }
+
+    for(let i=0;i<64;i++){
+      const r=Math.floor(i/8),c=i%8;const sq=squareEls[i];const p=board[r][c];
+      const isSelected=Boolean(selected&&selected[0]===r&&selected[1]===c&&!placing&&gameStarted);
+      const overlayClass=winningMoveTarget ? '' : (validMap.get(`${r},${c}`)||'');
+      const isLastFrom=options.lastmove&&!winningMoveTarget&&lastMoveFrom&&lastMoveFrom[0]===r&&lastMoveFrom[1]===c;
+      const isLastTo=options.lastmove&&!winningMoveTarget&&lastMoveTo&&lastMoveTo[0]===r&&lastMoveTo[1]===c;
+      const isWinningCharge = winningMoveTarget && selected && selected[0]===r && selected[1]===c;
+      const isLastPieceTarget = winningMoveTarget && winningMoveTarget[0]===r && winningMoveTarget[1]===c;
+      const sig=`${p?`${p.color}_${p.type}`:''}|${isSelected}|${overlayClass}|${isLastFrom}|${isLastTo}|${isWinningCharge}|${isLastPieceTarget}`;
+      if(squareSignatures[i]!==sig){
+        squareSignatures[i]=sig;
+        sq.classList.toggle('selected',isSelected);
+        sq.classList.toggle('highlight',overlayClass==='highlight');
+        sq.classList.toggle('capture',overlayClass==='capture'||overlayClass==='risky');
+        sq.classList.toggle('opp-highlight',overlayClass==='opp-highlight');
+        sq.classList.toggle('mutual',overlayClass==='mutual');
+        sq.classList.toggle('threat',overlayClass==='threat');
+        sq.classList.toggle('risky',overlayClass==='risky');
+        sq.classList.toggle('last-from',isLastFrom);
+        sq.classList.toggle('last-to',isLastTo);
+        sq.classList.toggle('winning-charge', isWinningCharge);
+        sq.classList.toggle('last-piece-target', isLastPieceTarget);
+        sq.innerHTML=p?renderPieceMarkup(p.type,p.color):'';
+      }
+
+      sq.classList.remove('placement-empty', 'placement-occupied');
+      if (gameStarted && placing && !gameOver && !isRolling && colorChoiceEl.style.display !== 'flex' && !isAiTurn()) {
+        const backRank = CalderaEngine.backRankFor(turn);
+        if (r === backRank) {
+          if (board[r][c]) {
+            sq.classList.add('placement-occupied');
+          } else {
+            sq.classList.add('placement-empty');
+          }
+        }
+      }
+    }
+    if(gameStarted&&placing&&!gameOver&&colorChoiceEl.style.display!=='flex'&&!isRolling&&!isAiTurn()){
+      const visualRow = 7;
+      glowOverlayEl.innerHTML=`<div class="row-halo ${turn}" style="top: ${visualRow*12.5}%;"></div>`;
+    }else{
+      glowOverlayEl.innerHTML='';
+    }
+    renderPalette();
+    const showVcr=gameStarted&&snapshots.length>0;
+    vcrControlsEl.classList.toggle('vcr-hidden',!showVcr);
+    vcrLabelEl.classList.toggle('vcr-hidden',!showVcr);
+    const total=Math.max(1,snapshots.length);
+    const current=Math.max(1,snapshotIndex+1);
+    vcrLabelEl.textContent=`${current} of ${total}`;
+    vcrPrevBtn.disabled=!gameStarted||isRolling||snapshotIndex<=0;
+    vcrNextBtn.disabled=!gameStarted||isRolling||snapshotIndex>=snapshots.length-1;
+    vcrLastBtn.disabled=!gameStarted||isRolling||snapshotIndex>=snapshots.length-1;
+    updateBoardOrientation();
+    updateLogDisplay();
+  }
+  function renderPalette(){if(!gameStarted||!placing||isRolling||colorChoiceEl.style.display==='flex'||(playersSel.value==='ai'&&turn===aiColor())){paletteEl.innerHTML='';return;}paletteEl.innerHTML='';const counts=remaining[turn]||{};PALETTE_ORDER.forEach(type=>{const count=counts[type]||0;if(count<=0)return;const div=document.createElement('div');div.className='palette-piece'+(placingPiece===type?' selected':'');div.innerHTML=renderPieceMarkup(type,turn);div.onclick=()=>{placingPiece=type;renderPalette();statusMessage = appendNoCaptureWarning((playersSel.value === 'ai' && turn === humanColor) ? 'Your turn.' : `${getTurnName(turn)}'s turn.`);statusEl.textContent=statusMessage;};paletteEl.appendChild(div);});}
+  function runOpeningRoll(forcedPair = null) {
+    isRolling = true;
+    rollRound += 1;
+    const isAI = playersSel.value === 'ai';
+    const name1 = getDisplayName(1);
+    const name2 = getDisplayName(2);
+    const roll1 = forcedPair ? forcedPair[0] : CalderaEngine.rollDie();
+    const roll2 = forcedPair ? forcedPair[1] : CalderaEngine.rollDie();
+
+    if (roll1 === roll2) {
+      statusMessage = `Round ${rollRound}: ${name1} rolled ${roll1}, ${name2} rolled ${roll2} — tie, rerolling.`;
+      render();
+      schedule(() => { isRolling = false; runOpeningRoll(); }, 2500);
+      return;
+    }
+
+    const higherIs1 = roll1 > roll2;
+    winnerIsPlayer1 = higherIs1;
+    const winnerName = higherIs1 ? name1 : name2;
+
+    statusMessage = `${name1} rolled ${roll1}, ${name2} rolled ${roll2}.`;
+
+    if (isAI && !higherIs1) {
+      statusMessage = `${name1} rolled ${roll1} vs. ${name2}'s ${roll2} — ${winnerName} chooses first.`;
+      render();
+      schedule(() => {
+        isRolling = false;
+        humanColor = 'black';
+        chooseColor('gold');
+      }, 2500);
+    } else {
+      isRolling = false;
+      colorPrompt.textContent = `${winnerName} rolled higher. Choose color:`;
+      colorChoiceEl.style.display = 'flex';
+      render();
+    }
+  }
+  function beginGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=true;placing=true;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Rolling die...';createBoard();render();runOpeningRoll();}
+  function startNewGame(){showNameModal();}
+  function resetGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=false;placing=false;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Click Start Game to begin.';createBoard();render();}
+  function chooseColor(color) {
+    colorChoiceEl.style.display = 'none';
+    if (playersSel.value === 'ai' && !humanColor) humanColor = color;
+
+    firstPlacer = color;
+    turn = color;
+
+    if (playersSel.value === 'ai') {
+      if (color === humanColor) {
+        statusMessage = 'You won the roll. Select the 1st piece for your back rank.';
+      } else {
+        statusMessage = getThinkingMessage();
+      }
+    } else {
+      const firstName = winnerIsPlayer1 ? getDisplayName(1) : getDisplayName(2);
+      statusMessage = `${firstName} won the roll.`;
+      render();
+      schedule(() => {
+        statusMessage = `Select the 1st piece for your back rank, ${firstName}.`;
+        render();
+      }, 2000);
+    }
+
+    const aiPlacesFirst = playersSel.value === 'ai' && turn === aiColor();
+    if (!aiPlacesFirst) recordSnapshot();
+    if (playersSel.value === 'ai') render();
+    if (aiPlacesFirst) schedule(aiPlace, 2500);
+  }
+  chooseBlackBtn.onclick = () => chooseColor('black');
+  chooseGoldBtn.onclick = () => chooseColor('gold');
+  function onSquareClick(r,c){
+    if(!gameStarted||gameOver||isRolling||colorChoiceEl.style.display==='flex'||isAiTurn())return;
+    if(placing){handlePlacement(r,c);return;}
+    const p=board[r][c];
+
+    let winningMoveTarget = null;
+    if (selected && !placing && !isRolling && gameStarted && !isAiTurn()) {
+      const oppColor = turn === 'black' ? 'gold' : 'black';
+      if (CalderaEngine.countPieces(board, oppColor) === 1) {
+        const moves = CalderaEngine.getLegalMoves(board, selected[0], selected[1], getMacawAttackType(turn));
+        for (const [tr, tc] of moves) {
+          if (board[tr][tc] && board[tr][tc].color === oppColor) {
+            winningMoveTarget = [tr, tc];
+            break;
+          }
+        }
+      }
+    }
+
+    if(selected){
+      if (winningMoveTarget) {
+        // Only allow the winning capture; everything else falls through to selection logic
+        if (r === winningMoveTarget[0] && c === winningMoveTarget[1]) {
+          const capturedPiece = board[r][c];
+          lastMoveFrom=[selected[0],selected[1]];lastMoveTo=[r,c];const wasCapture=Boolean(capturedPiece);const movedPiece=board[selected[0]][selected[1]];
+          board[r][c]=movedPiece;board[selected[0]][selected[1]]=null;noCaptureCount=wasCapture?0:noCaptureCount+1;
+          if(movedPiece.type!=='macaw')movedPieces[movedPiece.color].add(movedPiece.id);
+          lastEnemyMoveType[movedPiece.color==='black'?'gold':'black']=movedPiece.type;
+          selected=null;oppSelected=null;
+          if (wasCapture && capturedPiece) {
+            lastCapture = { byName: getTurnName(movedPiece.color), piece: capturedPiece.type, victimColor: capturedPiece.color };
+          }
+          const fromCoord = sqToCoord(lastMoveFrom[0], lastMoveFrom[1]);
+          const toCoord = sqToCoord(lastMoveTo[0], lastMoveTo[1]);
+          let entry = `${CalderaEngine.colorName(movedPiece.color)} ${capitalize(movedPiece.type)} ${fromCoord} → ${toCoord}`;
+          if (wasCapture && capturedPiece) {
+            entry += ` (captures ${CalderaEngine.colorName(capturedPiece.color)} ${capitalize(capturedPiece.type)})`;
+          }
+          moveLog.push(entry);
+          checkAndSpawnMacaw(movedPiece.color);afterMove();return;
+        }
+        // Not the target square — fall through so player can deselect or switch pieces
+      } else {
+        const moves=CalderaEngine.getLegalMoves(board,selected[0],selected[1],getMacawAttackType(board[selected[0]][selected[1]].color));
+        if(moves.some(([mr,mc])=>mr===r&&mc===c)){
+          const capturedPiece = board[r][c];
+          lastMoveFrom=[selected[0],selected[1]];lastMoveTo=[r,c];const wasCapture=Boolean(capturedPiece);const movedPiece=board[selected[0]][selected[1]];
+          board[r][c]=movedPiece;board[selected[0]][selected[1]]=null;noCaptureCount=wasCapture?0:noCaptureCount+1;
+          if(movedPiece.type!=='macaw')movedPieces[movedPiece.color].add(movedPiece.id);
+          lastEnemyMoveType[movedPiece.color==='black'?'gold':'black']=movedPiece.type;
+          selected=null;oppSelected=null;
+          if (wasCapture && capturedPiece) {
+            lastCapture = { byName: getTurnName(movedPiece.color), piece: capturedPiece.type, victimColor: capturedPiece.color };
+          }
+          const fromCoord = sqToCoord(lastMoveFrom[0], lastMoveFrom[1]);
+          const toCoord = sqToCoord(lastMoveTo[0], lastMoveTo[1]);
+          let entry = `${CalderaEngine.colorName(movedPiece.color)} ${capitalize(movedPiece.type)} ${fromCoord} → ${toCoord}`;
+          if (wasCapture && capturedPiece) {
+            entry += ` (captures ${CalderaEngine.colorName(capturedPiece.color)} ${capitalize(capturedPiece.type)})`;
+          }
+          moveLog.push(entry);
+          checkAndSpawnMacaw(movedPiece.color);afterMove();return;
+        }
+      }
+    }
+    if(p&&p.color===turn){selected=[r,c];oppSelected=null;render();}else if(p&&p.color!==turn){oppSelected=[r,c];selected=null;render();}else{selected=null;oppSelected=null;render();}
+  }
+  function handlePlacement(r,c){const back=CalderaEngine.backRankFor(turn);if(r!==back||board[r][c]||!placingPiece||!remaining[turn]||remaining[turn][placingPiece]<=0)return;placePiece(r,c,placingPiece);}
+  function placePiece(r,c,type){
+    board[r][c]={type,color:turn,id:pieceId++};remaining[turn][type]--;placingPiece=null;
+    const totalPlaced=16-Object.values(remaining.black).reduce((a,b)=>a+b,0)-Object.values(remaining.gold).reduce((a,b)=>a+b,0);
+    if(totalPlaced>=16){
+      function piecesOnBackRank(color) {
+        const row = color === 'black' ? 7 : 0;
+        const pieces = [];
+        for (let c = 0; c < 8; c++) {
+          const p = board[row][c];
+          if (p) pieces.push(capitalize(p.type));
+        }
+        return pieces.join(', ');
+      }
+      const winner = firstPlacer;
+      const loser = winner === 'black' ? 'gold' : 'black';
+      const winnerSlot = winnerIsPlayer1 ? 1 : 2;
+      const loserSlot = winnerIsPlayer1 ? 2 : 1;
+      moveLog.push(`${getPlacementName(winnerSlot)} (${CalderaEngine.colorName(winner)}): ${piecesOnBackRank(winner)}`);
+      moveLog.push(`${getPlacementName(loserSlot)} (${CalderaEngine.colorName(loser)}): ${piecesOnBackRank(loser)}`);
+
+      placing=false;turn=firstPlacer;noCaptureCount=0;
+      statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);
+      recordSnapshot();render();
+      if(playersSel.value==='ai'&&turn===aiColor())schedule(aiMove,2500);
+    }else{
+      turn=turn==='black'?'gold':'black';
+      statusMessage=isAiTurn()?getThinkingMessage():appendNoCaptureWarning((playersSel.value === 'ai' && turn === humanColor) ? 'Your turn.' : `${getTurnName(turn)}'s turn.`);
+      recordSnapshot();render();
+      if(playersSel.value==='ai'&&turn===aiColor())schedule(aiPlace,1000);
+    }
+  }
+  function aiPlace(){if(!placing||isRolling||turn!==aiColor())return;const choice=CalderaEngine.chooseAiPlacement(board,remaining,aiColor());if(!choice)return;placePiece(CalderaEngine.backRankFor(aiColor()),choice.c,choice.type);}
+  function afterMove(){
+    const opp=turn==='black'?'gold':'black';
+    if(CalderaEngine.countPieces(board,opp)===0){
+      const isComputerWin = playersSel.value === 'ai' && turn === aiColor();
+      if (isComputerWin) {
+        statusMessage = 'Computer claims the crown. King of the Jungle. 👑🦁';
+      } else {
+        const winnerName = getTurnName(turn);
+        const messages = [
+          `Through mastery and alignment, ${winnerName} claims the crown. King of the Jungle. 👑🦁`,
+          `The jungle recognizes its king. ${winnerName} 👑🦁`
+        ];
+        statusMessage = messages[Math.floor(Math.random() * messages.length)];
+        showWinSequence(winnerName);
+      }
+      gameOver=true;
+      recordSnapshot();
+      render();
+      return;
+    }
+    turn=opp;
+    if(!CalderaEngine.hasAnyMove(board,turn,getMacawAttackType(turn))){
+      statusMessage=`${getTurnName(turn)} has no legal moves and loses.`;
+      gameOver=true;
+      recordSnapshot();
+      render();
+      return;
+    }
+    const key=CalderaEngine.boardToKey(board)+turn;
+    history.push(key);
+    if(history.filter(k=>k===key).length>=3){
+      statusMessage='Draw by threefold repetition.';
+      gameOver=true;
+      recordSnapshot();
+      render();
+      return;
+    }
+    if(noCaptureCount>=CalderaEngine.NO_CAPTURE_LIMIT){
+      statusMessage='Draw by 30-move no-capture rule.';
+      gameOver=true;
+      recordSnapshot();
+      render();
+      return;
+    }
+    statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);
+    recordSnapshot();
+    render();
+    if(playersSel.value==='ai'&&turn===aiColor()&&!gameOver)schedule(aiMove,2500);
+  }
+  function aiMove(){if(isRolling||gameOver||placing||turn!==aiColor())return;const choice=CalderaEngine.chooseAiMove(board,aiColor(),parseInt(diffSel.value,10),{noCaptureCount,history,macawAttackType:getMacawAttackType(aiColor())});if(!choice)return;
+    const capturedPiece = board[choice[2]][choice[3]];
+    lastMoveFrom=[choice[0],choice[1]];lastMoveTo=[choice[2],choice[3]];const wasCapture=Boolean(capturedPiece);const movedPiece=board[choice[0]][choice[1]];
+    board[choice[2]][choice[3]]=movedPiece;board[choice[0]][choice[1]]=null;noCaptureCount=wasCapture?0:noCaptureCount+1;
+    if(movedPiece.type!=='macaw')movedPieces[movedPiece.color].add(movedPiece.id);
+    lastEnemyMoveType[movedPiece.color==='black'?'gold':'black']=movedPiece.type;
+    selected=null;oppSelected=null;
+    if (wasCapture && capturedPiece) {
+      lastCapture = { byName: getTurnName(movedPiece.color), piece: capturedPiece.type, victimColor: capturedPiece.color };
+    }
+    const fromCoord = sqToCoord(lastMoveFrom[0], lastMoveFrom[1]);
+    const toCoord = sqToCoord(lastMoveTo[0], lastMoveTo[1]);
+    let entry = `${CalderaEngine.colorName(movedPiece.color)} ${capitalize(movedPiece.type)} ${fromCoord} → ${toCoord}`;
+    if (wasCapture && capturedPiece) {
+      entry += ` (captures ${CalderaEngine.colorName(capturedPiece.color)} ${capitalize(capturedPiece.type)})`;
+    }
+    moveLog.push(entry);
+    checkAndSpawnMacaw(movedPiece.color);afterMove();}
+  playersSel.onchange=updateDifficultyState;
+  newGameBtn.onclick=startNewGame;
+  resetBtn.onclick=resetGame;
+  vcrPrevBtn.onclick=()=>applySnapshot(snapshotIndex-1);
+  vcrNextBtn.onclick=()=>applySnapshot(snapshotIndex+1);
+  vcrLastBtn.onclick=()=>applySnapshot(snapshots.length-1);
+  preloadPieceCache();createBoard();updateDifficultyState();render();
+  updateTitle();
+})();
+</script>
+</body>
+</html>
