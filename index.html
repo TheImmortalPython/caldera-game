@@ -145,7 +145,26 @@
   }
   #newgame:hover { filter: brightness(1.2); }
 
-  body.mode-standard #newgame,
+  @keyframes standardButtonPulse {
+    0%, 100% {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.55);
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+    }
+    50% {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.95);
+      text-shadow: 0 0 12px rgba(255, 255, 255, 1);
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.75);
+    }
+  }
+
+  body.mode-standard #newgame {
+    color: #fff;
+    animation: standardButtonPulse 3.2s ease-in-out infinite;
+  }
+
   body.mode-macaw:not(.macaw-glow-on) #newgame {
     color: #fff;
     text-shadow: 0 0 8px rgba(255,255,255,0.9);
