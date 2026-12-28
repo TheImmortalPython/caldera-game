@@ -5,146 +5,612 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CALDERA</title>
 <style>
+  /* =========================
+     Base & Layout
+     ========================= */
   :root {
-    --bg: #111; --panel: #1a1a1a; --text: #eee; --border: #383838;
-    --sq-dark: #555; --sq-light: #999;
+    --bg: #111;
+    --panel: #1a1a1a;
+    --text: #eee;
+    --border: #383838;
+    --sq-dark: #555;
+    --sq-light: #999;
     --gold: #FFD700;
+    --radius: 4px;
+    --board-alpha: 0.41;
+    --frame-alpha: 0.41;
   }
+
   *, *::before, *::after { box-sizing: border-box; }
-  body { font-family: "Times New Roman", Times, serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 14px; margin: 0; min-height: 100vh; }
 
-  body.dark-mode .square.dark { background: #222; }
-  body.dark-mode .square.light { background: #333; }
-  body.dark-mode #rules-btn,
-  body.dark-mode #log-btn,
-  body.dark-mode .vcr-controls,
-  body.dark-mode .vcr-label { display: none !important; }
-  body.dark-mode #options-btn,
-  body.dark-mode #diff-label select,
-  body.dark-mode #diff-label,
-  body.dark-mode #reset {
-    background: #111;
-    color: #222;
-    border-color: #222;
+  body {
+    font-family: "Times New Roman", Times, serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    margin: 0;
+    min-height: 100vh;
   }
-  body.dark-mode #options-btn:hover,
-  body.dark-mode #diff-label select:hover,
-  body.dark-mode #reset:hover {
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    color: #fff;
+    font-family: "Times New Roman", Times, serif;
+    letter-spacing: 1px;
+  }
+
+  /* =========================
+     Controls & Buttons
+     ========================= */
+  #controls {
+    margin: 6px 0 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+
+  button,
+  select {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: #333;
+    color: #fff;
+    touch-action: manipulation;
+    font-family: "Times New Roman", Times, serif;
+  }
+
+  select {
+    color-scheme: dark;
+  }
+  select option {
     background: #1a1a1a;
-    color: #333;
+    color: #eee;
   }
-  body.dark-mode:not(.in-game) #controls label,
-  body.dark-mode:not(.in-game) #controls select,
-  body.dark-mode:not(.in-game) #controls button,
-  body.dark-mode:not(.in-game) #status {
-    background: #111;
-    color: #bd0000;
-    border-color: #222;
+
+  @media (hover: hover) {
+    button:hover:not(:disabled),
+    select:hover:not(:disabled) {
+      background: #444;
+    }
   }
-  body.dark-mode:not(.in-game) #controls select:hover,
-  body.dark-mode:not(.in-game) #controls button:hover {
+
+  button:disabled,
+  select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Custom dropdowns (replaces native OS popups on mobile/desktop) */
+  .dd-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dd-trigger {
+    border-radius: var(--radius);
+  }
+  .dd-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    display: none;
+    flex-direction: column;
+    z-index: 600;
     background: #1a1a1a;
-    color: #bd0000;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.65);
   }
-  body.dark-mode #status {
-    background: #111;
-    color: #bd0000;
-    border-color: #222;
+  .dd-wrap.open .dd-menu { display: flex; }
+  .dd-wrap.flip-up .dd-menu {
+    top: auto;
+    bottom: calc(100% + 4px);
+  }
+  .dd-item {
+    min-height: 38px;
+    padding: 6px 12px;
+    text-align: left;
+    background: #1a1a1a;
+    color: #eee;
+    border: 0;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .dd-item[aria-selected="true"] {
+    background: #2d2d2d;
+    color: #fff;
+  }
+  @media (hover: hover) {
+    .dd-item:hover:not(:disabled) {
+      background: #383838;
+      color: #fff;
+    }
   }
 
-  h1 { margin: 0 0 8px; font-size: 28px; color: #fff; font-family: "Times New Roman", Times, serif; letter-spacing: 1px; }
-  #controls { margin: 6px 0 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
-  select, button { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; background: #333; color: #fff; touch-action: manipulation; font-family: "Times New Roman", Times, serif; }
-  button:hover:not(:disabled), select:hover:not(:disabled) { background: #444; }
-  button:disabled, select:disabled { opacity: 0.45; cursor: not-allowed; }
+  #newgame {
+    position: relative;
+    overflow: hidden;
+  }
+  #newgame:hover { filter: brightness(1.2); }
 
-  #newgame { position: relative; overflow: hidden; }
   body.mode-standard #newgame {
     color: #fff;
     text-shadow: 0 0 8px rgba(255,255,255,0.9);
     box-shadow: 0 0 12px rgba(255,255,255,0.6);
   }
+
   body.mode-macaw #newgame {
     animation: rainbowButton 3.2s linear infinite;
   }
+
   @keyframes rainbowButton {
-    0% { color: #ff4d4d; text-shadow: 0 0 10px #ff4d4d; border-color: #ff4d4d; }
-    16% { color: #ff9f40; text-shadow: 0 0 10px #ff9f40; border-color: #ff9f40; }
-    33% { color: #ffee55; text-shadow: 0 0 10px #ffee55; border-color: #ffee55; }
-    50% { color: #55ee88; text-shadow: 0 0 10px #55ee88; border-color: #55ee88; }
-    66% { color: #55aaff; text-shadow: 0 0 10px #55aaff; border-color: #55aaff; }
-    83% { color: #cc77ff; text-shadow: 0 0 10px #cc77ff; border-color: #cc77ff; }
+    0%   { color: #ff4d4d; text-shadow: 0 0 10px #ff4d4d; border-color: #ff4d4d; }
+    16%  { color: #ff9f40; text-shadow: 0 0 10px #ff9f40; border-color: #ff9f40; }
+    33%  { color: #ffee55; text-shadow: 0 0 10px #ffee55; border-color: #ffee55; }
+    50%  { color: #55ee88; text-shadow: 0 0 10px #55ee88; border-color: #55ee88; }
+    66%  { color: #55aaff; text-shadow: 0 0 10px #55aaff; border-color: #55aaff; }
+    83%  { color: #cc77ff; text-shadow: 0 0 10px #cc77ff; border-color: #cc77ff; }
     100% { color: #ff4d4d; text-shadow: 0 0 10px #ff4d4d; border-color: #ff4d4d; }
   }
-  #newgame:hover { filter: brightness(1.2); }
 
-  #game-area { display: flex; gap: 16px; align-items: flex-start; justify-content: center; flex-wrap: wrap; width: 100%; max-width: 1060px; }
-  #left-panel { width: 220px; min-height: 140px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; font-family: "Times New Roman", Times, serif; }
-  #color-choice { display: none; flex-direction: column; gap: 8px; }
-  #status { font-weight: 500; line-height: 1.4; padding: 6px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); font-size: 17px; font-family: "Times New Roman", Times, serif; display: inline-block; width: auto; max-width: 100%; }
-  .board-wrapper { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .board-padding { padding: 16px; display: flex; align-items: center; justify-content: center; }
-  .board-stage { position: relative; width: min(92vw - 48px, 64vh); max-width: 512px; aspect-ratio: 1 / 1; }
-  #board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; border: 6px solid #2a2a2a; background: #888; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
-  #tactical-svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none; z-index: 4; }
-  #glow-overlay { position: absolute; inset: 6px; pointer-events: none; z-index: 5; }
+  /* =========================
+     Dark Mode
+     ========================= */
+  body.dark-mode .ctrl-label { display: none; }
+  body.in-game #diff-label .ctrl-label { display: none; }
 
-  .square { position: relative; width: 100%; height: 100%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-  .square.dark { background: var(--sq-dark); }
-  .square.light { background: var(--sq-light); }
+  body.dark-mode .square.dark {
+    background: rgba(34, 34, 34, var(--board-alpha));
+    background: color-mix(in srgb, #222 calc(var(--board-alpha) * 100%), transparent);
+  }
+  body.dark-mode .square.light {
+    background: rgba(51, 51, 51, var(--board-alpha));
+    background: color-mix(in srgb, #333 calc(var(--board-alpha) * 100%), transparent);
+  }
+
+  body.dark-mode #rules-btn,
+  body.dark-mode #log-btn,
+  body.dark-mode .vcr-controls,
+  body.dark-mode .vcr-label {
+    display: none !important;
+  }
+
+  /* Keep Reset, Options, and Difficulty stealthy in normal dark mode */
+  body.dark-mode #options-btn,
+  body.dark-mode #diff-label,
+  body.dark-mode #diff-label .dd-trigger,
+  body.dark-mode #diff-label select,
+  body.dark-mode #reset {
+    background: #111;
+    color: #222;
+    border-color: #222;
+    border-radius: var(--radius);
+  }
+
+  body.dark-mode.in-game #diff-label .dd-trigger,
+  body.dark-mode.in-game #diff-label select {
+    background: #111;
+    color: #bd0000;
+    border-color: #222;
+  }
+
+  @media (hover: hover) {
+    body.dark-mode #options-btn:hover,
+    body.dark-mode #diff-label .dd-trigger:hover,
+    body.dark-mode #diff-label select:hover,
+    body.dark-mode #reset:hover {
+      background: #1a1a1a;
+      color: #333;
+    }
+    body.dark-mode.in-game #diff-label .dd-trigger:hover,
+    body.dark-mode.in-game #diff-label select:hover {
+      color: #bd0000;
+    }
+  }
+
+  body.dark-mode:not(.in-game) #controls label,
+  body.dark-mode:not(.in-game) #controls select,
+  body.dark-mode:not(.in-game) #controls button,
+  body.dark-mode #status {
+    background: #111;
+    color: #bd0000;
+    border-color: #222;
+    border-radius: var(--radius);
+  }
+
+  body.dark-mode #color-prompt {
+    color: #bd0000;
+  }
+
+  body.dark-mode #color-choice button {
+    background: #111;
+    color: #bd0000;
+    border-color: #222;
+  }
+
+  body.dark-mode select option,
+  body.dark-mode .dd-menu,
+  body.dark-mode .dd-item {
+    background: #111;
+    color: #bd0000;
+  }
+  body.dark-mode .dd-item[aria-selected="true"] {
+    background: #1f1f1f;
+    color: #ff3333;
+  }
+
+  @media (hover: hover) {
+    body.dark-mode:not(.in-game) #controls select:hover,
+    body.dark-mode:not(.in-game) #controls button:hover,
+    body.dark-mode #color-choice button:hover:not(:disabled),
+    body.dark-mode .dd-item:hover:not(:disabled) {
+      background: #1a1a1a;
+      color: #bd0000;
+    }
+  }
+
+  /* =========================
+     Game Area & Board
+     ========================= */
+  #game-area {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1060px;
+  }
+
+  #left-panel {
+    width: 220px;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 13px;
+  }
+
+  #color-choice {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #status {
+    position: relative;
+    z-index: 1;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 17px;
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .board-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .board-padding {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-stage {
+    position: relative;
+    width: min(92vw - 48px, 64vh);
+    max-width: 512px;
+    aspect-ratio: 1 / 1;
+  }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    width: 100%;
+    height: 100%;
+    border: 6px solid rgba(42, 42, 42, var(--frame-alpha));
+    background: transparent;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, calc(0.45 * var(--frame-alpha)));
+  }
+
+  body.dark-mode #board {
+    border-color: rgba(17, 17, 17, var(--frame-alpha));
+  }
+
+  #tactical-svg {
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  #glow-overlay {
+    position: absolute;
+    inset: 6px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .square {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, calc(0.22 * var(--board-alpha)));
+  }
+  .square.dark {
+    background: rgba(85, 85, 85, var(--board-alpha));
+    background: color-mix(in srgb, var(--sq-dark) calc(var(--board-alpha) * 100%), transparent);
+  }
+  .square.light {
+    background: rgba(153, 153, 153, var(--board-alpha));
+    background: color-mix(in srgb, var(--sq-light) calc(var(--board-alpha) * 100%), transparent);
+  }
 
   .square.last-from { box-shadow: inset 0 0 0 3px #ccc; }
   .square.last-to { outline: 3px dashed #ccc; outline-offset: -3px; }
   .square.last-to-flash { animation: lastDestFlash 0.8s ease-out forwards; }
-  @keyframes lastDestFlash { 0% { box-shadow: 0 0 16px #fff; } 100% { box-shadow: none; } }
 
-  .piece-wrap { position: relative; z-index: 2; width: 76%; height: 76%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-weight: 700; font-size: 18px; }
-  .piece-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
-  .square.selected .piece-wrap { animation: breathe 2.8s ease-in-out infinite; }
+  @keyframes lastDestFlash {
+    0%   { box-shadow: 0 0 16px #fff; }
+    100% { box-shadow: none; }
+  }
+
+  .piece-wrap {
+    position: relative;
+    z-index: 2;
+    width: 76%;
+    height: 76%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  .piece-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    display: block;
+  }
+
+  .square.selected .piece-wrap {
+    animation: breathe 2.8s ease-in-out infinite;
+  }
+
   @keyframes breathe {
     0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 5px #bd0000); }
-    50% { transform: scale(1.12) rotate(6deg); filter: drop-shadow(0 0 16px #bd0000); }
+    50%      { transform: scale(1.12) rotate(6deg); filter: drop-shadow(0 0 16px #bd0000); }
   }
 
   @keyframes titleGlow {
     0%, 100% { text-shadow: 0 0 6px #bd0000, 0 0 12px #bd0000; }
-    50% { text-shadow: 0 0 10px #bd0000, 0 0 20px #bd0000, 0 0 30px #bd0000; }
+    50%      { text-shadow: 0 0 10px #bd0000, 0 0 20px #bd0000, 0 0 30px #bd0000; }
   }
 
-  .row-halo { position: absolute; left: 0; width: 100%; height: 12.5%; border-radius: 3px; }
-  .row-halo.black, .row-halo.gold { box-shadow: 0 0 0 3px var(--gold), 0 0 18px 6px rgba(255,215,0,0.85); }
-  #right-panel { width: 170px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-  #palette { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; min-height: 120px; }
-  .palette-piece { width: 60px; min-height: 56px; border: 2px solid #555; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #2a2a2a; position: relative; touch-action: manipulation; }
-  .palette-piece.selected { border-color: var(--gold); box-shadow: 0 0 12px 4px var(--gold); }
-  .vcr-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .vcr-controls button { min-width: 36px; padding: 4px 8px; min-height: 32px; }
-  .vcr-label { font-size: 12px; color: #bbb; text-align: center; font-family: "Times New Roman", Times, serif; }
+  .row-halo {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 12.5%;
+    border-radius: 3px;
+  }
+  .row-halo.black,
+  .row-halo.gold {
+    box-shadow: 0 0 0 3px var(--gold), 0 0 18px 6px rgba(255,215,0,0.85);
+  }
+
+  #right-panel {
+    width: 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+
+  #palette {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    min-height: 120px;
+  }
+
+  .palette-piece {
+    width: 60px;
+    min-height: 56px;
+    border: 2px solid #555;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: #2a2a2a;
+    position: relative;
+    touch-action: manipulation;
+  }
+
+  .palette-piece.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px 4px var(--gold);
+  }
+
+  .vcr-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .vcr-controls button {
+    min-width: 36px;
+    padding: 4px 8px;
+    min-height: 32px;
+  }
+  .vcr-label {
+    font-size: 12px;
+    color: #bbb;
+    text-align: center;
+  }
   .vcr-hidden { display: none !important; }
 
-  #rules-modal, #options-modal, #log-modal, #name-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
-  #rules-modal.open, #options-modal.open, #log-modal.open, #name-modal.open { display: flex; }
-  #rules-content, #options-content, #log-content, #name-content { background: #1a1a1a; color: #eee; max-width: 720px; max-height: 85vh; overflow-y: auto; padding: 28px 32px; border-radius: 12px; border: 1px solid #444; box-shadow: 0 10px 40px rgba(0,0,0,0.6); line-height: 1.55; font-family: "Times New Roman", Times, serif; }
+  /* =========================
+     Modals & Overlays
+     ========================= */
+  #rules-modal, #options-modal, #log-modal, #name-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  #rules-modal.open, #options-modal.open, #log-modal.open, #name-modal.open {
+    display: flex;
+  }
+
+  #rules-content, #options-content, #log-content, #name-content {
+    background: #1a1a1a;
+    color: #eee;
+    max-width: 720px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 28px 32px;
+    border-radius: 12px;
+    border: 1px solid #444;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    line-height: 1.55;
+  }
   #options-content { max-width: 520px; }
   #log-content { max-width: 640px; }
   #name-content { max-width: 420px; }
-  .modal-title { color: #fff; text-align: center; font-size: 28px; margin: 0 0 16px; font-weight: 600; }
-  #rules-content h2, #options-content h2 { color: #bd0000; margin-top: 24px; border-bottom: 1px solid #444; padding-bottom: 4px; text-align: left; }
+
+  .modal-title {
+    color: #fff;
+    text-align: center;
+    font-size: 28px;
+    margin: 0 0 16px;
+    font-weight: 600;
+  }
+
+  #rules-content h2, #options-content h2 {
+    color: #bd0000;
+    margin-top: 24px;
+    border-bottom: 1px solid #444;
+    padding-bottom: 4px;
+    text-align: left;
+  }
   #rules-content h2:first-of-type, #options-content h2:first-of-type { margin-top: 0; }
-  #rules-content h2.macaw-heading { text-align: center; font-size: 1.15em; color: #8A8884; border-bottom: none; padding-bottom: 0; margin-top: 32px; }
-  #rules-content .macaw-divider { border: none; border-top: 2px dashed #555; margin: 24px 0 8px; }
-  #rules-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
-  #rules-content th, #rules-content td { border: 1px solid #444; padding: 8px 10px; text-align: left; }
+  #rules-content h2.macaw-heading {
+    text-align: center;
+    font-size: 1.15em;
+    color: #8A8884;
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-top: 32px;
+  }
+  #rules-content .macaw-divider {
+    border: none;
+    border-top: 2px dashed #555;
+    margin: 24px 0 8px;
+  }
+  #rules-content .benefits-divider {
+    border: none;
+    border-top: 1px solid #444;
+    margin: 28px 0 12px;
+  }
+  #rules-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  #rules-content th, #rules-content td {
+    border: 1px solid #444;
+    padding: 8px 10px;
+    text-align: left;
+  }
   #rules-content th { background: #222; }
-  #close-rules, #close-options, #close-log { float: right; background: #444; margin: -8px -8px 12px 12px; }
-  .option-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; font-size: 15px; color: #fff; }
-  .option-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
-  .option-spec { font-size: 12px; color: #aaa; margin: 0 0 8px 28px; line-height: 1.35; }
+
+  #close-rules, #close-options, #close-log {
+    float: right;
+    background: #444;
+    margin: -8px -8px 12px 12px;
+  }
+
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0 2px;
+    font-size: 15px;
+    color: #fff;
+    flex-wrap: wrap;
+  }
+  .option-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .option-spec {
+    font-size: 12px;
+    color: #aaa;
+    margin: 0 0 8px 28px;
+    line-height: 1.35;
+  }
+  .bg-status {
+    font-size: 12px;
+    color: #ccc;
+    margin: 4px 0 0 28px;
+    min-height: 16px;
+  }
   .hidden-control { display: none !important; }
-  #log-list { font-family: "Times New Roman", Times, serif; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  #log-list { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
 
   .coord-files, .coord-ranks {
-    position: absolute; pointer-events: none; font-size: 12px; font-weight: 600; color: #ccc; user-select: none; z-index: 4;
+    position: absolute;
+    pointer-events: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ccc;
+    user-select: none;
+    z-index: 4;
   }
   .coord-files { height: 18px; left: 6px; right: 6px; display: flex; justify-content: space-around; align-items: center; }
   .coord-files.top { top: -18px; }
@@ -156,36 +622,225 @@
 
   #name-modal .name-field { margin: 12px 0; }
   #name-modal label { display: block; margin-bottom: 4px; font-size: 15px; }
-  #name-modal input[type="text"] { width: 100%; padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; font-family: "Times New Roman", Times, serif; }
-  #name-modal .name-buttons { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+  #name-modal input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #222;
+    color: #fff;
+    font-family: "Times New Roman", Times, serif;
+  }
+  #name-modal .name-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
   #clear-names { display: none; }
 
-  .square.placement-empty:hover { box-shadow: inset 0 0 0 3px rgba(255, 215, 0, 0.6); background: rgba(255, 215, 0, 0.12); }
-  .square.placement-occupied:hover { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35); filter: brightness(1.15); }
+  .square.placement-empty:hover {
+    box-shadow: inset 0 0 0 3px rgba(255, 215, 0, 0.6);
+    background: rgba(255, 215, 0, 0.12);
+  }
+  .square.placement-occupied:hover {
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+    filter: brightness(1.15);
+  }
 
-  #consequence-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 900; pointer-events: none; align-items: center; justify-content: center; color: #fff; font-size: 20px; }
-  #win-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 3000; overflow: hidden; cursor: pointer; }
-  #win-text { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; font-family: "Arial Black", Arial, sans-serif; font-size: 28vh; color: #FFD700; text-shadow: 0 0 20px #FFD700, 0 0 40px #FFD700, 0 0 80px #FFD700; left: 100%; }
+  #win-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 3000;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #win-text {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-family: "Arial Black", Arial, sans-serif;
+    font-size: 28vh;
+    color: #FFD700;
+    text-shadow: 0 0 20px #FFD700, 0 0 40px #FFD700, 0 0 80px #FFD700;
+    left: 100%;
+  }
 
-  #intro-overlay { position: fixed; inset: 0; background: #000; z-index: 4000; display: flex; align-items: center; justify-content: center; opacity: 1; }
-  #intro-text { font-family: "Book Antiqua", Palatino, "Palatino Linotype", Georgia, serif; font-size: 8vh; color: #fff; text-align: center; line-height: 1.4; letter-spacing: 0.15em; opacity: 0; text-shadow: 0 0 0 #fff; padding: 0 5vw; }
+  #intro-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 4000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+  }
+  #intro-text {
+    font-family: "Book Antiqua", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 8vh;
+    color: #fff;
+    text-align: center;
+    line-height: 1.4;
+    letter-spacing: 0.15em;
+    opacity: 0;
+    text-shadow: 0 0 0 #fff;
+    padding: 0 5vw;
+  }
   #intro-text.show { animation: introText 5s ease-in-out forwards; }
+
   @keyframes introText {
-    0% { opacity: 0; text-shadow: 0 0 0 #fff; }
-    20% { opacity: 1; text-shadow: 0 0 10px #fff; }
-    50% { opacity: 1; text-shadow: 0 0 30px #fff, 0 0 60px #fff; }
-    80% { opacity: 1; text-shadow: 0 0 10px #fff; }
+    0%   { opacity: 0; text-shadow: 0 0 0 #fff; }
+    20%  { opacity: 1; text-shadow: 0 0 10px #fff; }
+    50%  { opacity: 1; text-shadow: 0 0 30px #fff, 0 0 60px #fff; }
+    80%  { opacity: 1; text-shadow: 0 0 10px #fff; }
     100% { opacity: 0; text-shadow: 0 0 0 #fff; }
   }
 
+  /* =========================
+     Background Image Layer
+     (Always overrides both light & dark modes)
+     ========================= */
+  body.bg-active {
+    background-color: transparent !important;
+  }
+  body.bg-active::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--custom-bg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+
+  body.bg-active #controls button,
+  body.bg-active #controls select,
+  body.bg-active #controls label,
+  body.bg-active #color-choice button,
+  body.bg-active .vcr-controls button,
+  body.bg-active #options-btn,
+  body.bg-active #reset,
+  body.bg-active #rules-btn,
+  body.bg-active #log-btn,
+  body.bg-active #status {
+    background: transparent !important;
+    border-radius: var(--radius);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+
+  body.bg-active .dd-menu {
+    background: rgba(17, 17, 17, 0.9) !important;
+    backdrop-filter: blur(6px);
+  }
+  body.bg-active .dd-item {
+    background: transparent !important;
+  }
+
+  @media (hover: hover) {
+    body.bg-active #controls button:hover:not(:disabled),
+    body.bg-active #color-choice button:hover:not(:disabled),
+    body.bg-active .vcr-controls button:hover:not(:disabled),
+    body.bg-active #options-btn:hover:not(:disabled),
+    body.bg-active #reset:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+  }
+
+  body.bg-active #controls button:active:not(:disabled),
+  body.bg-active #color-choice button:active:not(:disabled),
+  body.bg-active .vcr-controls button:active:not(:disabled),
+  body.bg-active #options-btn:active:not(:disabled),
+  body.bg-active #reset:active:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  /* =========================
+     Mobile / Responsive
+     ========================= */
   @media (max-width: 800px) {
     #right-panel { width: 100%; max-width: 100%; }
-    #palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: min(92vw, 360px); margin: 0 auto; justify-items: center; }
-    .palette-piece { width: 100%; aspect-ratio: 1; max-width: 72px; min-height: 0; padding: 4px; }
+    #palette {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: min(92vw, 360px);
+      margin: 0 auto;
+      justify-items: center;
+    }
+    .palette-piece {
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 72px;
+      min-height: 0;
+      padding: 4px;
+    }
     #intro-text { font-size: 5.5vh; letter-spacing: 0.08em; }
   }
+
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    h1 { font-size: 24px; }
+    #game-area {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #left-panel {
+      width: 100%;
+      max-width: 420px;
+      min-height: 0;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    #color-choice {
+      width: 100%;
+      align-items: center;
+    }
+    #status {
+      font-size: 15px;
+      width: 100%;
+      text-align: center;
+    }
+    button,
+    select {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+    .board-padding { padding: 10px; }
+    .board-stage {
+      width: min(92vw - 20px, 92vw);
+      max-width: none;
+    }
+    #rules-content, #options-content, #log-content, #name-content {
+      padding: 18px 16px;
+      max-height: 88vh;
+    }
+  }
+
   @media (max-width: 480px) {
     #intro-text { font-size: 4.2vh; letter-spacing: 0.05em; }
+  }
+
+  /* Toolbar polish: keep final dark-mode + photo rules last so nothing overrides them */
+  body.bg-active.dark-mode #reset,
+  body.bg-active.dark-mode #options-btn,
+  body.bg-active.dark-mode #diff-label .dd-trigger,
+  body.bg-active.dark-mode #diff-label select {
+    background: transparent !important;
+    color: #bd0000 !important;
+    border: 1px solid #000 !important;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
   }
 </style>
 </head>
@@ -196,9 +851,9 @@
 
 <h1>CALDERA</h1>
 <div id="controls">
-  <label id="players-label">Game Type: <select id="players"><option value="ai" selected>You vs Computer</option><option value="pvp">2 Player (Pass & Play)</option></select></label>
-  <label id="mode-label">Style: <select id="mode"><option value="standard">Standard</option><option value="macaw">Macaw</option></select></label>
-  <label id="diff-label">Difficulty: <select id="diff"><option value="0">Easy</option><option value="1" selected>Intermediate</option><option value="2">Hard</option></select></label>
+  <label id="players-label"><span class="ctrl-label">Game Type: </span><select id="players" aria-label="Game Type"><option value="ai" selected>You vs Computer</option><option value="pvp">2 Player (Pass & Play)</option></select></label>
+  <label id="mode-label"><span class="ctrl-label">Style: </span><select id="mode" aria-label="Style"><option value="standard">Standard</option><option value="macaw">Macaw</option></select></label>
+  <label id="diff-label"><span class="ctrl-label">Difficulty: </span><select id="diff" aria-label="Difficulty"><option value="0">Easy</option><option value="1" selected>Intermediate</option><option value="2">Hard</option></select></label>
   <button id="newgame">Start Game</button>
   <button id="reset" class="hidden-control">Reset</button>
   <button id="rules-btn">Rules</button>
@@ -243,12 +898,12 @@
 <div id="rules-modal"><div id="rules-content"><button id="close-rules">Close</button><div class="modal-title">Rules</div>
 <p style="text-align:center; font-style:italic; margin:0 0 4px;">Both players are Lions commanding their own team of animals.</p>
 <p style="text-align:center; font-style:italic; margin:0 0 20px;">The winner becomes King of the Jungle.</p>
-<h2>Objective</h2><p>Be the last player with pieces remaining on the board.<br>The game is a draw if the same position occurs three times, or if 30 half-moves pass without a capture.</p>
+<h2>Objective</h2><p>Be the last player with pieces remaining on the board.<br>The game is a draw if the same position occurs three times, or if 30 half-moves (15 full turns) pass without a capture.</p>
 <h2>Setup</h2><ol><li>Both players roll a die. The higher roll chooses Black or White and places the first piece. Reroll on a tie.</li><li>Players take turns placing one piece at a time on their back rank until all 16 pieces are on the board.</li><li>The player who placed the first piece makes the first move.</li></ol>
 <h2>General Rules</h2><ul><li>You must move exactly one of your pieces each turn.</li><li>Capture by landing on an enemy piece.</li><li>You can never land on or capture your own pieces.</li><li>Non-jumping pieces are blocked by anything in their path (the Snake is the exception — it can pass through friendly pieces but is still stopped by enemies).</li><li>Jumping pieces can leap over both friendly and enemy pieces.</li><li>No piece can move off the board.</li></ul>
 <h2>Piece Movement</h2><table><tr><th>Piece</th><th>Movement</th></tr><tr><td>Elephant</td><td>Moves 1 square in any direction, or moves up to 3 squares orthogonally.</td></tr><tr><td>Spider</td><td>Moves 1 square in any direction, or jumps exactly 2 squares in any direction.</td></tr><tr><td>Scorpion</td><td>Moves 1 square in any direction.</td></tr><tr><td>Kangaroo</td><td>Jumps in a 3×2 or 2×3 pattern.</td></tr><tr><td>Snake</td><td>Moves in a 3×1 L-shape. Can pass through its own pieces. Blocked by enemy pieces.</td></tr><tr><td>Bat</td><td>Moves 1 square in any direction, or jumps exactly 3 squares diagonally.</td></tr><tr><td>Rhino</td><td>Moves up to 4 squares orthogonally.</td></tr><tr><td>Gorilla</td><td>Moves up to 3 squares in any direction.</td></tr></table>
 <h2>Special Rules</h2><ul><li>If a player has pieces but no legal moves, they lose immediately.</li><li>If the same position (same pieces, same player to move) occurs three times, the game is a draw.</li><li>If 30 half-moves (15 full turns) pass without a capture, the game is a draw.</li></ul>
-<h2>Winning</h2><ul><li>Win by capturing the opponent’s last piece.</li><li>Win if the opponent has pieces but no legal moves.</li><li>Draw by threefold repetition or the 30-move no-capture rule.</li></ul>
+<h2>Winning</h2><ul><li>Win by capturing the opponent’s last piece.</li><li>Win if the opponent has pieces but no legal moves.</li><li>Draw by threefold repetition or the 30-move (15-full-turn) no-capture rule.</li></ul>
 <h2>Coordinates</h2>
 <p>Caldera coordinates use algebraic notation.</p>
 <ul>
@@ -261,7 +916,7 @@
 <hr class="macaw-divider"><h2 class="macaw-heading">Macaw Mode</h2>
 <p>Same rules as Standard, plus:</p>
 <ul>
-<li>Once every one of your remaining pieces has moved at least once, a Macaw appears for you on the safest empty square, typically a1/h8.</li>
+<li>Once every one of your remaining pieces has moved at least once, a Macaw appears for you on the safest available empty square.</li>
 <li>Only one Macaw can appear per player. If captured, it is gone permanently.</li>
 <li>When the Macaw appears, the turn ends.</li>
 </ul>
@@ -281,7 +936,8 @@
 <li>Each Macaw may then move or capture up to 2 squares in any direction (including diagonally).</li>
 </ul>
 
-<div class="modal-title" style="font-size: 22px; margin-top: 48px; margin-bottom: 12px;">Benefits</div>
+<hr class="benefits-divider">
+<div class="modal-title" style="font-size: 22px; margin-top: 16px; margin-bottom: 12px;">Benefits</div>
 <p>CALDERA trains clearer vision and sharper decisions.</p>
 <p>Spatial reasoning, pattern recognition, and calculation all improve as you play.</p>
 <p>The placement phase and unique pieces teach flexible thinking — committing, adapting, and balancing risk.</p>
@@ -302,12 +958,35 @@
 <p class="option-spec">Switches the board and interface to a dark color scheme.</p>
 <div class="option-row"><input type="checkbox" id="opt-redtitle" checked><label for="opt-redtitle">Red Title</label></div>
 <p class="option-spec">Makes the CALDERA title red instead of white.</p>
+<div class="option-row" style="margin-top:10px;">
+  <label for="opt-board-transparency">Board Transparency:</label>
+  <input type="range" id="opt-board-transparency" min="0" max="100" value="59" style="flex:1; min-width:120px;">
+  <span id="opt-board-transparency-val" style="min-width:38px; text-align:right;">59%</span>
+</div>
+<div class="option-row">
+  <input type="checkbox" id="opt-fade-frame" checked>
+  <label for="opt-fade-frame">Fade Board Frame</label>
+</div>
 
 <h2>Last Move</h2>
 <div class="option-row"><input type="checkbox" id="opt-last-origin" checked><label for="opt-last-origin">Last Move Origin</label></div>
 <p class="option-spec">Marks the square the last piece moved from with a solid border.</p>
 <div class="option-row"><input type="checkbox" id="opt-last-dest" checked><label for="opt-last-dest">Last Move Destination</label></div>
 <p class="option-spec">Marks the square the last piece moved to with a dashed border.</p>
+
+<h2>Background</h2>
+<div class="option-row"><input type="checkbox" id="opt-background" checked><label for="opt-background">Background Image</label></div>
+<p class="option-spec">Use an image from your device for the background.</p>
+<div class="option-row" style="margin-top:4px;">
+  <input type="file" id="bg-file" accept="image/*,.heic,.heif" style="color:#fff; max-width:100%;">
+  <button type="button" id="bg-clear">Clear</button>
+</div>
+<p id="bg-status" class="bg-status"></p>
+
+<div style="margin-top:22px; text-align:center;">
+  <button type="button" id="restore-defaults-btn">Restore Defaults</button>
+  <div id="defaults-status" class="bg-status" style="margin-left:0; text-align:center;"></div>
+</div>
 </div>
 </div>
 
@@ -319,7 +998,6 @@
   </div>
 </div>
 
-<div id="consequence-overlay">Capture Consequence Preview</div>
 <div id="win-overlay"><div id="win-text">THE JUNGLE IS YOURS.</div></div>
 
 <script>
@@ -594,11 +1272,96 @@ const CalderaEngine = (() => {
   const clearNamesBtn=document.getElementById('clear-names');
   const cancelNamesBtn=document.getElementById('cancel-names');
   const logBtn=document.getElementById('log-btn');
-  const consequenceOverlay=document.getElementById('consequence-overlay');
   const winOverlay=document.getElementById('win-overlay');
   const winText=document.getElementById('win-text');
   const introOverlay=document.getElementById('intro-overlay');
   const introText=document.getElementById('intro-text');
+
+  // Custom dropdown registry so menus stay synced and viewport-clamped
+  const dropdownSyncers = [];
+  function syncAllDropdowns() {
+    dropdownSyncers.forEach(fn => fn());
+  }
+
+  function clampDropdownMenu(wrap, menu) {
+    wrap.classList.remove('flip-up');
+    menu.style.left = '0';
+    menu.style.right = 'auto';
+    const rect = menu.getBoundingClientRect();
+    const pad = 8;
+    if (rect.bottom > window.innerHeight - pad && rect.top > rect.height + pad) {
+      wrap.classList.add('flip-up');
+    }
+    const clampedRect = menu.getBoundingClientRect();
+    if (clampedRect.right > window.innerWidth - pad) {
+      const overflow = clampedRect.right - (window.innerWidth - pad);
+      menu.style.left = `${-overflow}px`;
+    }
+    if (menu.getBoundingClientRect().left < pad) {
+      menu.style.left = `${pad - wrap.getBoundingClientRect().left}px`;
+    }
+  }
+
+  function upgradeSelectToMenu(selectEl) {
+    if (!selectEl || selectEl.dataset.upgraded) return;
+    selectEl.dataset.upgraded = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'dd-wrap';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dd-trigger';
+    const menu = document.createElement('div');
+    menu.className = 'dd-menu';
+    menu.setAttribute('role', 'listbox');
+
+    function sync() {
+      const opt = selectEl.options[selectEl.selectedIndex];
+      btn.textContent = (opt ? opt.textContent : '') + ' ▾';
+      btn.disabled = selectEl.disabled;
+      menu.innerHTML = '';
+      Array.from(selectEl.options).forEach((o, i) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'dd-item';
+        item.textContent = o.textContent;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(i === selectEl.selectedIndex));
+        item.onclick = (e) => {
+          e.stopPropagation();
+          selectEl.selectedIndex = i;
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          wrap.classList.remove('open');
+          sync();
+        };
+        menu.appendChild(item);
+      });
+    }
+
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      document.querySelectorAll('.dd-wrap.open').forEach(w => { if (w !== wrap) w.classList.remove('open'); });
+      const isOpen = wrap.classList.toggle('open');
+      if (isOpen) clampDropdownMenu(wrap, menu);
+    };
+
+    selectEl.style.display = 'none';
+    selectEl.parentNode.insertBefore(wrap, selectEl);
+    wrap.append(btn, menu, selectEl);
+    sync();
+    dropdownSyncers.push(sync);
+    selectEl.addEventListener('change', sync);
+  }
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.dd-wrap.open').forEach(w => w.classList.remove('open'));
+  });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.dd-wrap.open').forEach(w => {
+      const m = w.querySelector('.dd-menu');
+      if (m) clampDropdownMenu(w, m);
+    });
+  });
+  [playersSel, modeSel, diffSel].forEach(upgradeSelectToMenu);
 
   function updateStartButtonMode() {
     document.body.classList.remove('mode-standard', 'mode-macaw');
@@ -621,7 +1384,10 @@ const CalderaEngine = (() => {
   document.getElementById('rules-btn').onclick=()=>rulesModal.classList.add('open');
   document.getElementById('close-rules').onclick=()=>rulesModal.classList.remove('open');
   rulesModal.onclick=e=>{if(e.target===rulesModal)rulesModal.classList.remove('open');};
-  document.getElementById('options-btn').onclick=()=>optionsModal.classList.add('open');
+  document.getElementById('options-btn').onclick=()=>{
+    if (defaultsStatusEl) defaultsStatusEl.textContent = '';
+    optionsModal.classList.add('open');
+  };
   document.getElementById('close-options').onclick=()=>optionsModal.classList.remove('open');
   optionsModal.onclick=e=>{if(e.target===optionsModal)optionsModal.classList.remove('open');};
   logBtn.onclick=()=>{logModal.classList.add('open');updateLogDisplay();};
@@ -630,9 +1396,133 @@ const CalderaEngine = (() => {
 
   const OPTION_IDS = [
     'coords','dark','redtitle',
-    'last-origin','last-dest'
+    'last-origin','last-dest',
+    'background'
   ];
   const options = {};
+  let savedNames={ai:{you:'',computer:''},pvp:{p1:'',p2:''}};
+  const PREFS_KEY = 'caldera_prefs_v1';
+
+  function loadSavedPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePrefs() {
+    try {
+      const payload = {
+        options: { ...options },
+        diff: diffSel ? diffSel.value : '1',
+        savedNames: {
+          ai: { ...savedNames.ai },
+          pvp: { ...savedNames.pvp }
+        }
+      };
+      localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
+    } catch {}
+  }
+
+  let bgImageUrl = null;
+  const bgStatusEl = document.getElementById('bg-status');
+  const bgClearBtn = document.getElementById('bg-clear');
+  const bgCheckbox = document.getElementById('opt-background');
+  const restoreDefaultsBtn = document.getElementById('restore-defaults-btn');
+  const defaultsStatusEl = document.getElementById('defaults-status');
+
+  function setBgStatus(msg) {
+    if (bgStatusEl) bgStatusEl.textContent = msg || '';
+  }
+
+  function openBgDb() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no idb'));
+      const req = indexedDB.open('caldera_bg_db', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('bg')) db.createObjectStore('bg');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveBgBlob(blob) {
+    try {
+      const db = await openBgDb();
+      const tx = db.transaction('bg', 'readwrite');
+      tx.objectStore('bg').put(blob, 'photo');
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      db.close();
+    } catch {}
+  }
+
+  async function loadSavedBgBlob() {
+    try {
+      const db = await openBgDb();
+      const tx = db.transaction('bg', 'readonly');
+      const req = tx.objectStore('bg').get('photo');
+      const blob = await new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+      db.close();
+      return blob || null;
+    } catch { return null; }
+  }
+
+  async function clearSavedBgBlob() {
+    try {
+      const db = await openBgDb();
+      const tx = db.transaction('bg', 'readwrite');
+      tx.objectStore('bg').delete('photo');
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      db.close();
+    } catch {}
+  }
+
+  function downscaleFileToJpegBlob(file, maxDim = 1280, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const tempUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(tempUrl);
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (!w || !h) return reject(new Error('invalid image'));
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob => {
+          if (blob) resolve(blob);
+          else reject(new Error('encode failed'));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(tempUrl);
+        reject(new Error('decode failed'));
+      };
+      img.src = tempUrl;
+    });
+  }
+
+  function applyBackground() {
+    if (options.background && bgImageUrl) {
+      const escaped = bgImageUrl.replace(/"/g, '%22');
+      document.body.style.setProperty('--custom-bg', `url("${escaped}")`);
+      document.body.classList.add('bg-active');
+    } else {
+      document.body.style.removeProperty('--custom-bg');
+      document.body.classList.remove('bg-active');
+    }
+  }
+
   OPTION_IDS.forEach(id => {
     const el = document.getElementById('opt-' + id);
     if (!el) return;
@@ -642,9 +1532,178 @@ const CalderaEngine = (() => {
       if (id === 'coords') updateCoordinates();
       if (id === 'dark') { document.body.classList.toggle('dark-mode', options.dark); updateTitle(); }
       if (id === 'redtitle') updateTitle();
+      if (id === 'background') applyBackground();
+      if (defaultsStatusEl) defaultsStatusEl.textContent = '';
+      savePrefs();
       render();
     };
   });
+
+  const boardTransInput = document.getElementById('opt-board-transparency');
+  const boardTransVal = document.getElementById('opt-board-transparency-val');
+  const fadeFrameInput = document.getElementById('opt-fade-frame');
+
+  function applyBoardTransparency() {
+    const pct = Math.max(0, Math.min(100, Number(boardTransInput?.value ?? 59)));
+    const alpha = (1 - pct / 100).toFixed(2);
+    const fadeFrame = fadeFrameInput ? Boolean(fadeFrameInput.checked) : true;
+
+    document.documentElement.style.setProperty('--board-alpha', alpha);
+    document.documentElement.style.setProperty('--frame-alpha', fadeFrame ? alpha : '1');
+    document.body.dataset.boardTransparency = String(pct);
+    if (boardTransVal) boardTransVal.textContent = `${pct}%`;
+
+    try {
+      localStorage.setItem('caldera_board_transparency', String(pct));
+      localStorage.setItem('caldera_fade_frame', fadeFrame ? '1' : '0');
+    } catch {}
+  }
+
+  if (boardTransInput) {
+    try {
+      const savedPct = localStorage.getItem('caldera_board_transparency');
+      boardTransInput.value = savedPct !== null ? savedPct : '59';
+      const savedFade = localStorage.getItem('caldera_fade_frame');
+      if (fadeFrameInput) fadeFrameInput.checked = savedFade === null ? true : savedFade === '1';
+    } catch {
+      boardTransInput.value = '59';
+      if (fadeFrameInput) fadeFrameInput.checked = true;
+    }
+    boardTransInput.addEventListener('input', () => {
+      if (defaultsStatusEl) defaultsStatusEl.textContent = '';
+      applyBoardTransparency();
+    });
+    if (fadeFrameInput) fadeFrameInput.addEventListener('change', () => {
+      if (defaultsStatusEl) defaultsStatusEl.textContent = '';
+      applyBoardTransparency();
+    });
+    applyBoardTransparency();
+  }
+
+  function applySavedPrefs() {
+    const saved = loadSavedPrefs();
+    if (!saved) return;
+
+    if (saved.options && typeof saved.options === 'object') {
+      OPTION_IDS.forEach(id => {
+        if (typeof saved.options[id] !== 'boolean') return;
+        options[id] = saved.options[id];
+        const el = document.getElementById('opt-' + id);
+        if (el) el.checked = saved.options[id];
+      });
+      document.body.classList.toggle('dark-mode', Boolean(options.dark));
+      updateCoordinates();
+      applyBackground();
+      updateTitle();
+    }
+
+    if (diffSel && saved.diff !== undefined) {
+      const valid = Array.from(diffSel.options).some(o => o.value === String(saved.diff));
+      if (valid) {
+        diffSel.value = String(saved.diff);
+        syncAllDropdowns();
+      }
+    }
+
+    if (saved.savedNames) {
+      if (saved.savedNames.ai) {
+        savedNames.ai = {
+          you: String(saved.savedNames.ai.you || ''),
+          computer: String(saved.savedNames.ai.computer || '')
+        };
+      }
+      if (saved.savedNames.pvp) {
+        savedNames.pvp = {
+          p1: String(saved.savedNames.pvp.p1 || ''),
+          p2: String(saved.savedNames.pvp.p2 || '')
+        };
+      }
+    }
+  }
+
+  function restoreDefaultOptions() {
+    const ok = confirm(
+      'Restore all Options settings to their defaults? Your saved background photo and player names will be kept.'
+    );
+    if (!ok) return;
+
+    const defaults = {
+      coords: false,
+      dark: false,
+      redtitle: true,
+      'last-origin': true,
+      'last-dest': true,
+      background: true
+    };
+
+    OPTION_IDS.forEach(id => {
+      const val = Boolean(defaults[id]);
+      options[id] = val;
+      const el = document.getElementById('opt-' + id);
+      if (el) el.checked = val;
+    });
+
+    if (boardTransInput) boardTransInput.value = '59';
+    if (fadeFrameInput) fadeFrameInput.checked = true;
+    applyBoardTransparency();
+
+    document.body.classList.toggle('dark-mode', false);
+    updateCoordinates();
+    applyBackground();
+    updateTitle();
+    savePrefs();
+    render();
+
+    if (defaultsStatusEl) defaultsStatusEl.textContent = 'Defaults restored.';
+  }
+
+  if (restoreDefaultsBtn) {
+    restoreDefaultsBtn.onclick = restoreDefaultOptions;
+  }
+
+  function setBlobBackground(blob, statusText) {
+    if (bgImageUrl && bgImageUrl.startsWith('blob:')) URL.revokeObjectURL(bgImageUrl);
+    bgImageUrl = URL.createObjectURL(blob);
+    options.background = true;
+    if (bgCheckbox) bgCheckbox.checked = true;
+    applyBackground();
+    setBgStatus(statusText || 'Background photo applied.');
+  }
+
+  const bgFileInput = document.getElementById('bg-file');
+  if (bgFileInput) {
+    bgFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      setBgStatus('Processing photo…');
+      try {
+        const blob = await downscaleFileToJpegBlob(file);
+        await saveBgBlob(blob);
+        setBlobBackground(blob, 'Saved photo for this browser.');
+        savePrefs();
+      } catch {
+        setBlobBackground(file, 'Applied photo (format could not be resized).');
+      }
+    });
+  }
+
+  if (bgClearBtn) {
+    bgClearBtn.addEventListener('click', async () => {
+      if (bgImageUrl && bgImageUrl.startsWith('blob:')) URL.revokeObjectURL(bgImageUrl);
+      bgImageUrl = null;
+      if (bgFileInput) bgFileInput.value = '';
+      await clearSavedBgBlob();
+      applyBackground();
+      setBgStatus('Background cleared.');
+    });
+  }
+
+  (async function restoreSavedBackground() {
+    const savedBlob = await loadSavedBgBlob();
+    if (savedBlob) {
+      setBlobBackground(savedBlob, 'Restored saved photo.');
+    }
+  })();
 
   const EMOJI={elephant:'🐘',spider:'🕷️',scorpion:'🦂',kangaroo:'🦘',snake:'𓆙',bat:'🦇',rhino:'🦏',gorilla:'🦍',macaw:'🦜'};
   const pieceCache={};
@@ -670,7 +1729,7 @@ const CalderaEngine = (() => {
   let activeTimers=[];function schedule(fn,ms){const id=setTimeout(()=>{activeTimers=activeTimers.filter(t=>t!==id);fn();},ms);activeTimers.push(id);return id;}function clearAllTimers(){for(const id of activeTimers)clearTimeout(id);activeTimers=[];}
   let board=CalderaEngine.createEmptyBoard();let turn='black';let selected=null;let oppSelected=null;let placingPiece=null;let remaining=CalderaEngine.freshRemaining();let gameOver=false;let gameStarted=false;let placing=false;let isRolling=false;let rollRound=0;let firstPlacer=null;let humanColor=null;let history=[];let noCaptureCount=0;let statusMessage='Click Start Game to begin.';let snapshots=[];let snapshotIndex=-1;let lastMoveFrom=null;let lastMoveTo=null;let lastMovedPieceType=null;let lastMovedColor=null;
   let movedPieces={black:new Set(),gold:new Set()};let macawSpawned={black:false,gold:false};let lastEnemyMoveType={black:null,gold:null};let macawTeleported=false;
-  let pieceId=0;let boardFlipped=false;let moveLog=[];let playerNames={p1:'',p2:'',computer:''};let savedNames={ai:{you:'',computer:''},pvp:{p1:'',p2:''}};let lastCapture=null;let recentMacawSpawn=null;let winnerIsPlayer1=true;let winCancelTimer=null;
+  let pieceId=0;let boardFlipped=false;let moveLog=[];let playerNames={p1:'',p2:'',computer:''};let lastCapture=null;let recentMacawSpawn=null;let winnerIsPlayer1=true;let winCancelTimer=null;
   const PALETTE_ORDER=['gorilla','snake','kangaroo','rhino','elephant','scorpion','spider','bat'];
 
   function capitalize(str){return str.charAt(0).toUpperCase()+str.slice(1);}
@@ -678,7 +1737,7 @@ const CalderaEngine = (() => {
   function getPlacementName(slot){const name=getDisplayName(slot);if(playersSel.value==='ai'&&slot===2&&name!=='Computer')return `${name} [Computer]`;return name;}
   function getTurnName(color){if(playersSel.value==='ai')return color===humanColor?getDisplayName(1):getDisplayName(2);return color===firstPlacer?(winnerIsPlayer1?getDisplayName(1):getDisplayName(2)):(winnerIsPlayer1?getDisplayName(2):getDisplayName(1));}
   function getThinkingMessage(){return `${getDisplayName(2)} is thinking …`;}
-  function appendNoCaptureWarning(msg){if(noCaptureCount>=CalderaEngine.NO_CAPTURE_WARN_AT)return `${msg} (No-capture: ${noCaptureCount} / ${CalderaEngine.NO_CAPTURE_LIMIT})`;return msg;}
+  function appendNoCaptureWarning(msg){if(noCaptureCount>=CalderaEngine.NO_CAPTURE_WARN_AT)return `${msg} (No-capture: ${noCaptureCount} / ${CalderaEngine.NO_CAPTURE_LIMIT}).`;return msg;}
   function getStatusForTurn(color){
     let msg;
     if(recentMacawSpawn){const colorName=recentMacawSpawn==='black'?'Black':'White';const turnPhrase=(playersSel.value==='ai'&&color===humanColor)?'Your turn.':`${getTurnName(color)}'s turn.`;msg=`The ${colorName} Macaw has appeared. ${turnPhrase}`;recentMacawSpawn=null;}
@@ -697,12 +1756,11 @@ const CalderaEngine = (() => {
     function checkClear(){let show=false;if(isAI)show=(inputs[0].value.trim()!==''&&inputs[0].value.trim()!=='You')||(inputs[1].value.trim()!==''&&inputs[1].value.trim()!=='Computer');else show=(inputs[0].value.trim()!==''&&inputs[0].value.trim()!=='Player 1')||(inputs[1].value.trim()!==''&&inputs[1].value.trim()!=='Player 2');clearNamesBtn.style.display=show?'inline-block':'none';}
     inputs.forEach(inp=>inp.oninput=checkClear);checkClear();nameModal.classList.add('open');
   }
-  confirmNamesBtn.onclick=()=>{const isAI=playersSel.value==='ai';if(isAI){playerNames.p1=document.getElementById('name-you').value.trim();playerNames.computer=document.getElementById('name-computer').value.trim();savedNames.ai.you=playerNames.p1;savedNames.ai.computer=playerNames.computer;}else{playerNames.p1=document.getElementById('name-p1').value.trim();playerNames.p2=document.getElementById('name-p2').value.trim();savedNames.pvp.p1=playerNames.p1;savedNames.pvp.p2=playerNames.p2;}nameModal.classList.remove('open');beginGame();};
-  clearNamesBtn.onclick=()=>{const isAI=playersSel.value==='ai';if(isAI){document.getElementById('name-you').value='';document.getElementById('name-computer').value='';savedNames.ai.you='';savedNames.ai.computer='';}else{document.getElementById('name-p1').value='';document.getElementById('name-p2').value='';savedNames.pvp.p1='';savedNames.pvp.p2='';}clearNamesBtn.style.display='none';};
+  confirmNamesBtn.onclick=()=>{const isAI=playersSel.value==='ai';if(isAI){playerNames.p1=document.getElementById('name-you').value.trim();playerNames.computer=document.getElementById('name-computer').value.trim();savedNames.ai.you=playerNames.p1;savedNames.ai.computer=playerNames.computer;}else{playerNames.p1=document.getElementById('name-p1').value.trim();playerNames.p2=document.getElementById('name-p2').value.trim();savedNames.pvp.p1=playerNames.p1;savedNames.pvp.p2=playerNames.p2;}savePrefs();nameModal.classList.remove('open');beginGame();};
+  clearNamesBtn.onclick=()=>{const isAI=playersSel.value==='ai';if(isAI){document.getElementById('name-you').value='';document.getElementById('name-computer').value='';savedNames.ai.you='';savedNames.ai.computer='';}else{document.getElementById('name-p1').value='';document.getElementById('name-p2').value='';savedNames.pvp.p1='';savedNames.pvp.p2='';}savePrefs();clearNamesBtn.style.display='none';};
   cancelNamesBtn.onclick=()=>nameModal.classList.remove('open');
 
   function sqToCoord(r,c){return 'abcdefgh'[c]+String(8-r);}
-  function visualCoords(r,c){return boardFlipped?[7-r,7-c]:[r,c];}
   function updateCoordinates(){
     const show=options.coords;
     coordFilesTop.style.display=show?'flex':'none';coordFilesBottom.style.display=show?'flex':'none';coordRanksLeft.style.display=show?'flex':'none';coordRanksRight.style.display=show?'flex':'none';
@@ -732,7 +1790,7 @@ const CalderaEngine = (() => {
   function applySnapshot(idx){
     if(idx<0||idx>=snapshots.length)return false;clearAllTimers();
     const snap=snapshots[idx];
-    board=CalderaEngine.cloneBoard(snap.board);remaining=CalderaEngine.cloneRemaining(snap.remaining);turn=snap.turn;placing=snap.placing;firstPlacer=snap.firstPlacer;humanColor=snap.humanColor;gameOver=snap.gameOver;history=[...snap.history];noCaptureCount=snap.noCaptureCount;statusMessage=snap.statusMessage;lastMoveFrom=snap.lastMoveFrom;lastMoveTo=snap.lastMoveTo;lastMovedPieceType=snap.lastMovedColor;lastMovedColor=snap.lastMovedColor;movedPieces={black:new Set(snap.movedPieces.black),gold:new Set(snap.movedPieces.gold)};macawSpawned={...snap.macawSpawned};lastEnemyMoveType={...snap.lastEnemyMoveType};macawTeleported=snap.macawTeleported;pieceId=snap.pieceId;moveLog=[...snap.moveLog];lastCapture=snap.lastCapture;recentMacawSpawn=snap.recentMacawSpawn;winnerIsPlayer1=snap.winnerIsPlayer1;
+    board=CalderaEngine.cloneBoard(snap.board);remaining=CalderaEngine.cloneRemaining(snap.remaining);turn=snap.turn;placing=snap.placing;firstPlacer=snap.firstPlacer;humanColor=snap.humanColor;gameOver=snap.gameOver;history=[...snap.history];noCaptureCount=snap.noCaptureCount;statusMessage=snap.statusMessage;lastMoveFrom=snap.lastMoveFrom;lastMoveTo=snap.lastMoveTo;lastMovedPieceType=snap.lastMovedPieceType;lastMovedColor=snap.lastMovedColor;movedPieces={black:new Set(snap.movedPieces.black),gold:new Set(snap.movedPieces.gold)};macawSpawned={...snap.macawSpawned};lastEnemyMoveType={...snap.lastEnemyMoveType};macawTeleported=snap.macawTeleported;pieceId=snap.pieceId;moveLog=[...snap.moveLog];lastCapture=snap.lastCapture;recentMacawSpawn=snap.recentMacawSpawn;winnerIsPlayer1=snap.winnerIsPlayer1;
     isRolling=false;selected=null;oppSelected=null;placingPiece=null;colorChoiceEl.style.display='none';snapshotIndex=idx;
     if(idx<snapshots.length-1&&statusMessage.includes('is thinking'))statusMessage=getThinkingMessage()+' (already played).';
     updateLogDisplay();render();return true;
@@ -768,16 +1826,6 @@ const CalderaEngine = (() => {
     }
     boardFlipped=false;updateBoardOrientation();
   }
-  function isSquareAttackedByOpponent(b,r,c,attackerColor,macawAttackType=null){
-    for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){
-      const p=b[ar][ac];
-      if(p&&p.color===attackerColor){
-        const moves=CalderaEngine.getLegalMoves(b,ar,ac,macawAttackType);
-        if(moves.some(([mr,mc])=>mr===r&&mc===c))return true;
-      }
-    }
-    return false;
-  }
   function findSafestSquare(forColor){
     const opp=forColor==='black'?'gold':'black';let best=null,bestScore=-Infinity;
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
@@ -798,7 +1846,10 @@ const CalderaEngine = (() => {
       if(pos){board[pos[0]][pos[1]]={type:'macaw',color,id:pieceId++};macawSpawned[color]=true;recentMacawSpawn=color;moveLog.push(`${CalderaEngine.colorName(color)} Macaw appears on ${sqToCoord(pos[0],pos[1])}`);}
     }
   }
-  function updateDifficultyState(){diffSel.disabled=playersSel.value==='pvp';}
+  function updateDifficultyState(){
+    diffSel.disabled=playersSel.value==='pvp';
+    syncAllDropdowns();
+  }
   function updateTitle(){
     const h1=document.querySelector('h1');if(!h1)return;
     const shouldHide=options.dark&&gameStarted&&!options.redtitle;
@@ -839,26 +1890,22 @@ const CalderaEngine = (() => {
   function render(){
     statusEl.textContent=statusMessage;updateControlsVisibility();
 
-    const classesMap=Array.from({length:64},()=>new Set());
-
     for(let i=0;i<64;i++){
       const r=Math.floor(i/8),c=i%8;const sq=squareEls[i];const p=board[r][c];
       const isSelected=Boolean(selected&&selected[0]===r&&selected[1]===c&&!placing&&gameStarted);
       const isLastFrom=options['last-origin']&&lastMoveFrom&&lastMoveFrom[0]===r&&lastMoveFrom[1]===c;
       const isLastTo=options['last-dest']&&lastMoveTo&&lastMoveTo[0]===r&&lastMoveTo[1]===c;
-      const clsStr=Array.from(classesMap[i]).sort().join(',');
-      const sig=`${p?`${p.color}_${p.type}`:''}|${isSelected}|${clsStr}|${isLastFrom}|${isLastTo}`;
+      const isPlacementPhase=gameStarted&&placing&&!gameOver&&!isRolling&&colorChoiceEl.style.display!=='flex'&&!isAiTurn()&&r===CalderaEngine.backRankFor(turn);
+      const placementClass=isPlacementPhase?(board[r][c]?'placement-occupied':'placement-empty'):'';
+      const sig=`${p?`${p.color}_${p.type}`:''}|${isSelected}|${isLastFrom}|${isLastTo}|${placementClass}`;
       if(squareSignatures[i]!==sig){
         squareSignatures[i]=sig;
         sq.className='square '+((r+c)%2?'dark':'light');
         if(isSelected)sq.classList.add('selected');
         if(isLastFrom)sq.classList.add('last-from');
         if(isLastTo)sq.classList.add('last-to');
+        if(placementClass)sq.classList.add(placementClass);
         sq.innerHTML=p?renderPieceMarkup(p.type,p.color):'';
-      }
-      sq.classList.remove('placement-empty','placement-occupied');
-      if(gameStarted&&placing&&!gameOver&&!isRolling&&colorChoiceEl.style.display!=='flex'&&!isAiTurn()&&r===CalderaEngine.backRankFor(turn)){
-        sq.classList.add(board[r][c]?'placement-occupied':'placement-empty');
       }
     }
     renderSvgOverlays();
@@ -958,7 +2005,7 @@ const CalderaEngine = (() => {
     if(!CalderaEngine.hasAnyMove(board,turn,getMacawAttackType(turn))){statusMessage=`${getTurnName(turn)} has no legal moves and loses.`;gameOver=true;recordSnapshot();render();return;}
     const key=CalderaEngine.boardToKey(board)+turn;history.push(key);
     if(history.filter(k=>k===key).length>=3){statusMessage='Draw by threefold repetition.';gameOver=true;recordSnapshot();render();return;}
-    if(noCaptureCount>=CalderaEngine.NO_CAPTURE_LIMIT){statusMessage='Draw by 30-move no-capture rule.';gameOver=true;recordSnapshot();render();return;}
+    if(noCaptureCount>=CalderaEngine.NO_CAPTURE_LIMIT){statusMessage='Draw by 30-move (15-full-turn) no-capture rule.';gameOver=true;recordSnapshot();render();return;}
     statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);recordSnapshot();render();
     if(playersSel.value==='ai'&&turn===aiColor()&&!gameOver)schedule(aiMove,2500);
   }
@@ -969,11 +2016,13 @@ const CalderaEngine = (() => {
   }
 
   playersSel.onchange=updateDifficultyState;
+  diffSel.onchange=()=>{updateDifficultyState();savePrefs();};
   newGameBtn.onclick=startNewGame;
   resetBtn.onclick=resetGame;
   vcrPrevBtn.onclick=()=>applySnapshot(snapshotIndex-1);
   vcrNextBtn.onclick=()=>applySnapshot(snapshotIndex+1);
   vcrLastBtn.onclick=()=>applySnapshot(snapshots.length-1);
+  applySavedPrefs();
   preloadPieceCache();createBoard();updateDifficultyState();render();updateTitle();
 })();
 </script>
