@@ -145,24 +145,25 @@
   }
   #newgame:hover { filter: brightness(1.2); }
 
-  body.mode-standard #newgame {
+  body.mode-standard #newgame,
+  body.mode-macaw:not(.macaw-glow-on) #newgame {
     color: #fff;
     text-shadow: 0 0 8px rgba(255,255,255,0.9);
     box-shadow: 0 0 12px rgba(255,255,255,0.6);
   }
 
-  body.mode-macaw #newgame {
+  body.mode-macaw.macaw-glow-on #newgame {
     animation: rainbowButton 3.2s linear infinite;
   }
 
   @keyframes rainbowButton {
-    0%   { color: #ff4d4d; text-shadow: 0 0 10px #ff4d4d; border-color: #ff4d4d; }
-    16%  { color: #ff9f40; text-shadow: 0 0 10px #ff9f40; border-color: #ff9f40; }
-    33%  { color: #ffee55; text-shadow: 0 0 10px #ffee55; border-color: #ffee55; }
-    50%  { color: #55ee88; text-shadow: 0 0 10px #55ee88; border-color: #55ee88; }
-    66%  { color: #55aaff; text-shadow: 0 0 10px #55aaff; border-color: #55aaff; }
-    83%  { color: #cc77ff; text-shadow: 0 0 10px #cc77ff; border-color: #cc77ff; }
-    100% { color: #ff4d4d; text-shadow: 0 0 10px #ff4d4d; border-color: #ff4d4d; }
+    0%   { color: #ff4d4d; border-color: #ff4d4d; text-shadow: 0 0 6px #ff4d4d; box-shadow: 0 0 10px rgba(255, 77, 77, 0.7); }
+    16%  { color: #ff9f40; border-color: #ff9f40; text-shadow: 0 0 6px #ff9f40; box-shadow: 0 0 10px rgba(255, 159, 64, 0.7); }
+    33%  { color: #ffee55; border-color: #ffee55; text-shadow: 0 0 6px #ffee55; box-shadow: 0 0 10px rgba(255, 238, 85, 0.7); }
+    50%  { color: #55ee88; border-color: #55ee88; text-shadow: 0 0 6px #55ee88; box-shadow: 0 0 10px rgba(85, 238, 136, 0.7); }
+    66%  { color: #55aaff; border-color: #55aaff; text-shadow: 0 0 6px #55aaff; box-shadow: 0 0 10px rgba(85, 170, 255, 0.7); }
+    83%  { color: #cc77ff; border-color: #cc77ff; text-shadow: 0 0 6px #cc77ff; box-shadow: 0 0 10px rgba(204, 119, 255, 0.7); }
+    100% { color: #ff4d4d; border-color: #ff4d4d; text-shadow: 0 0 6px #ff4d4d; box-shadow: 0 0 10px rgba(255, 77, 77, 0.7); }
   }
 
   /* =========================
