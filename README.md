@@ -20,7 +20,7 @@ The winner becomes King of the Jungle.
 
 ### Objective
 Be the last player with pieces remaining on the board.  
-The game is a draw if the same position occurs three times, or if 30 half-moves (15 full turns) pass without a capture.
+The game is a draw if the same position occurs three times, or if 50 half-moves (25 full turns) pass without a capture.
 
 ### Setup
 1. Both players roll a die. The higher roll chooses Black or White and places the first piece. Reroll on a tie.
@@ -51,12 +51,12 @@ The game is a draw if the same position occurs three times, or if 30 half-moves 
 ### Special Rules
 - If a player has pieces but no legal moves, they lose immediately.
 - If the same position (same pieces, same player to move) occurs three times, the game is a draw.
-- If 30 half-moves (15 full turns) pass without a capture, the game is a draw.
+- If 50 half-moves (25 full turns) pass without a capture, the game is a draw.
 
 ### Winning
 - Win by capturing the opponent’s last piece.
 - Win if the opponent has pieces but no legal moves.
-- Draw by threefold repetition or the 30-move (15-full-turn) no-capture rule.
+- Draw by threefold repetition or the 50-move (25-full-turn) no-capture rule.
 
 ### Coordinates
 Caldera coordinates use algebraic notation.
