@@ -43,7 +43,7 @@ The game is a draw if the same position occurs three times, or if 30 half-moves 
 | **Spider** | Moves 1 square in any direction, or jumps exactly 2 squares in any direction. |
 | **Scorpion** | Moves 1 square in any direction. |
 | **Kangaroo** | Jumps in a 3×2 or 2×3 pattern. |
-| **Snake** | Moves in a 3×1 L-shape. Can pass through its own pieces. Blocked by enemy pieces. |
+| **Snake** | Moves in a 3×1 or 1×3 pattern. Can pass through its own pieces. Blocked by enemy pieces. |
 | **Bat** | Moves 1 square in any direction, or jumps exactly 3 squares diagonally. |
 | **Rhino** | Moves up to 4 squares orthogonally. |
 | **Gorilla** | Moves up to 3 squares in any direction. |
