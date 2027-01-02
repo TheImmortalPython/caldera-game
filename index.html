@@ -90,7 +90,7 @@
     cursor: not-allowed;
   }
 
-  /* Custom dropdowns (replaces native OS popups on mobile/desktop) */
+  /* Custom dropdowns */
   .dd-wrap {
     position: relative;
     display: inline-flex;
@@ -207,7 +207,6 @@
     display: none !important;
   }
 
-  /* Keep Reset, Options, and Difficulty stealthy in normal dark mode */
   body.dark-mode #options-btn,
   body.dark-mode #diff-label,
   body.dark-mode #diff-label .dd-trigger,
@@ -398,6 +397,26 @@
   .square.light {
     background: rgba(153, 153, 153, var(--board-alpha));
     background: color-mix(in srgb, var(--sq-light) calc(var(--board-alpha) * 100%), transparent);
+  }
+
+  /* Collapsed lava ring squares */
+  .square.collapsed {
+    background: radial-gradient(circle at center, rgba(145, 22, 0, 0.85) 0%, rgba(45, 5, 0, 0.94) 100%) !important;
+    box-shadow: inset 0 0 8px rgba(255, 70, 0, 0.45), inset 0 0 0 1px rgba(255, 90, 20, 0.35);
+    cursor: not-allowed;
+  }
+  .square.collapsed::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255, 80, 0, 0.10),
+      rgba(255, 80, 0, 0.10) 4px,
+      transparent 4px,
+      transparent 10px
+    );
+    pointer-events: none;
   }
 
   .square.last-from { box-shadow: inset 0 0 0 3px #ccc; }
@@ -781,7 +800,6 @@
 
   /* =========================
      Background Image Layer
-     (Always overrides both light & dark modes)
      ========================= */
   body.bg-active {
     background-color: transparent !important;
@@ -911,7 +929,6 @@
     #intro-text { font-size: 4.2vh; letter-spacing: 0.05em; }
   }
 
-  /* Toolbar polish: keep final dark-mode + photo rules last so nothing overrides them */
   body.bg-active.dark-mode #reset,
   body.bg-active.dark-mode #options-btn,
   body.bg-active.dark-mode #diff-label .dd-trigger,
@@ -978,12 +995,12 @@
 <div id="rules-modal"><div id="rules-content"><button id="close-rules">Close</button><div class="modal-title">Rules</div>
 <p style="text-align:center; font-style:italic; margin:0 0 4px;">Both players are Lions commanding their own team of animals.</p>
 <p style="text-align:center; font-style:italic; margin:0 0 20px;">The winner becomes King of the Jungle.</p>
-<h2>Objective</h2><p>Be the last player with pieces remaining on the board.<br>The game is a draw if the same position occurs three times, or if 50 half-moves (25 full turns) pass without a capture.</p>
+<h2>Objective</h2><p>Be the last player with pieces remaining on the board.<br>If the same position occurs three times, or if 20 half-moves (10 full turns) pass without a capture, the outer ring collapses into lava until a winner is crowned.</p>
 <h2>Setup</h2><ol><li>Both players roll a die. The higher roll chooses Black or White and places the first piece. Reroll on a tie.</li><li>Players take turns placing one piece at a time on their back rank until all 16 pieces are on the board.</li><li>The player who placed the first piece makes the first move.</li></ol>
-<h2>General Rules</h2><ul><li>You must move exactly one of your pieces each turn.</li><li>Capture by landing on an enemy piece.</li><li>You can never land on or capture your own pieces.</li><li>Non-jumping pieces are blocked by anything in their path (the Snake is the exception — it can pass through friendly pieces but is still stopped by enemies).</li><li>Jumping pieces can leap over both friendly and enemy pieces.</li><li>No piece can move off the board.</li></ul>
+<h2>General Rules</h2><ul><li>You must move exactly one of your pieces each turn.</li><li>Capture by landing on an enemy piece.</li><li>You can never land on or capture your own pieces.</li><li>Non-jumping pieces are blocked by anything in their path (the Snake is the exception — it can pass through friendly pieces but is still stopped by enemies).</li><li>Jumping pieces can leap over both friendly and enemy pieces.</li><li>No piece can move off the board or into collapsed lava squares.</li></ul>
 <h2>Piece Movement</h2><table><tr><th>Piece</th><th>Movement</th></tr><tr><td>Elephant</td><td>Moves 1 square in any direction, or moves up to 3 squares orthogonally.</td></tr><tr><td>Spider</td><td>Moves 1 square in any direction, or jumps exactly 2 squares in any direction.</td></tr><tr><td>Scorpion</td><td>Moves up to 2 squares in any direction.</td></tr><tr><td>Kangaroo</td><td>Jumps in a 3×2 or 2×3 pattern.</td></tr><tr><td>Snake</td><td>Moves in a 3×1 or 1×3 pattern. Can pass through its own pieces. Blocked by enemy pieces.</td></tr><tr><td>Bat</td><td>Moves 1 square in any direction, or jumps 2 or 3 squares diagonally.</td></tr><tr><td>Rhino</td><td>Moves up to 4 squares orthogonally.</td></tr><tr><td>Gorilla</td><td>Moves up to 3 squares in any direction.</td></tr></table>
-<h2>Special Rules</h2><ul><li>If a player has pieces but no legal moves, they lose immediately.</li><li>If the same position (same pieces, same player to move) occurs three times, the game is a draw.</li><li>If 50 half-moves (25 full turns) pass without a capture, the game is a draw.</li></ul>
-<h2>Winning</h2><ul><li>Win by capturing the opponent’s last piece.</li><li>Win if the opponent has pieces but no legal moves.</li><li>Draw by threefold repetition or the 50-move (25-full-turn) no-capture rule.</li></ul>
+<h2>Special Rules</h2><ul><li>If a player has pieces but no legal moves, they lose immediately.</li><li><strong>Caldera Collapse:</strong> If the same position (same pieces, same player to move) occurs three times, or if 20 half-moves (10 full turns) pass without a capture, the outer ring of the board collapses into lava (8×8 → 6×6 → 4×4 → 2×2).<ul><li>Any piece standing on the newly collapsed ring is eliminated immediately.</li><li>If a collapse eliminates a player’s last piece, the other player wins immediately.</li><li>Both the repetition history and the no-capture counter reset after each collapse.</li></ul></li><li><strong>2×2 Core Fallbacks:</strong> Inside the final 2×2 lava core, Snakes may move 1 square orthogonally and Kangaroos may move 1 square in any direction.</li><li><strong>2×2 Core Tiebreaker:</strong> If threefold repetition or 20 half-moves without a capture occurs again in the final 2×2 core, both players roll 1 die (reroll on a tie). The higher roll wins the game immediately.</li></ul>
+<h2>Winning</h2><ul><li>Win by capturing the opponent’s last piece.</li><li>Win if the opponent has pieces but no legal moves.</li><li>Win if a Caldera Collapse eliminates the opponent’s last piece.</li><li>Win the 1-die tiebreaker if play stalls in the final 2×2 core.</li></ul>
 <h2>Coordinates</h2>
 <p>Caldera coordinates use algebraic notation.</p>
 <ul>
@@ -1002,19 +1019,13 @@
 </ul>
 <p><strong>Macaw Movement and Capture</strong></p>
 <ul>
-<li>The Macaw can move to any empty square.</li>
+<li>The Macaw can move up to 3 squares in any direction to an empty square.</li>
 <li>The Macaw has no capture moves of its own.</li>
 <li>It can only capture by copying the movement of the last piece your opponent moved.</li>
 <li>If your opponent’s last move was a Macaw, your Macaw cannot capture.</li>
 </ul>
 <p><strong>Macaw Endgame</strong></p>
-<p>When only one Macaw remains for each player:</p>
-<ul>
-<li>Black Macaw teleports immediately to a1.</li>
-<li>White Macaw teleports immediately to h8.</li>
-<li>Free board-wide movement ends.</li>
-<li>Each Macaw may then move or capture up to 2 squares in any direction (including diagonally).</li>
-</ul>
+<p>When only one Macaw remains for each player, each Macaw gains the ability to capture up to 3 squares in any direction.</p>
 
 <hr class="benefits-divider">
 <div class="modal-title" style="font-size: 22px; margin-top: 16px; margin-bottom: 12px;">Benefits</div>
@@ -1091,7 +1102,7 @@ const CalderaEngine = (() => {
   const INITIALS = {elephant:'E',spider:'Sp',scorpion:'Sc',kangaroo:'K',snake:'Sn',bat:'B',rhino:'R',gorilla:'G',macaw:'M'};
   const VALUES = {elephant:2,spider:3,scorpion:2.5,kangaroo:4,snake:5,bat:6,rhino:8,gorilla:9,macaw:7};
   const CENTER_PREF = {elephant:0.25,spider:0.4,scorpion:0.5,kangaroo:0.65,snake:0.85,bat:1.1,rhino:1.4,gorilla:1.6};
-  const NO_CAPTURE_LIMIT = 50; const NO_CAPTURE_WARN_AT = 40; const HARD_AI_TIME_CAP_MS = 2500;
+  const NO_CAPTURE_LIMIT = 20; const NO_CAPTURE_WARN_AT = 16; const HARD_AI_TIME_CAP_MS = 2500;
 
   function createEmptyBoard(){return Array.from({length:8},()=>Array(8).fill(null));}
   function cloneBoard(b){return b.map(r=>r.map(p=>p?{...p}:null));}
@@ -1101,7 +1112,8 @@ const CalderaEngine = (() => {
   function colorName(c){return c==='black'?'Black':'White';}
   function backRankFor(c){return c==='black'?7:0;}
   function rollDie(){return Math.floor(Math.random()*6)+1;}
-  function isPathClearOfEnemies(board,r,c,path,color){for(const[dr,dc]of path){const nr=r+dr,nc=c+dc;if(nr<0||nr>7||nc<0||nc>7)return false;const p=board[nr][nc];if(p&&p.color!==color)return false;}return true;}
+  function inBounds(r,c,ring=0){return r>=ring&&r<=7-ring&&c>=ring&&c<=7-ring;}
+  function isPathClearOfEnemies(board,r,c,path,color,ring=0){for(const[dr,dc]of path){const nr=r+dr,nc=c+dc;if(!inBounds(nr,nc,ring))return false;const p=board[nr][nc];if(p&&p.color!==color)return false;}return true;}
 
   function isPureMacawEndgame(board){
     let blackCount=0, goldCount=0, blackMacaw=false, goldMacaw=false;
@@ -1114,70 +1126,87 @@ const CalderaEngine = (() => {
     return blackCount===1 && goldCount===1 && blackMacaw && goldMacaw;
   }
 
-  function getLegalMoves(board,r,c,macawAttackType=null){
-    const p=board[r][c];if(!p)return[];
+  function getLegalMoves(board,r,c,macawAttackType=null,collapsedRing=0){
+    const p=board[r][c];if(!p||!inBounds(r,c,collapsedRing))return[];
     const moves=[];const dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];const diags=[[-1,-1],[-1,1],[1,-1],[1,1]];const ortho=[[-1,0],[1,0],[0,-1],[0,1]];
-    function canLand(nr,nc){if(nr<0||nr>7||nc<0||nc>7)return false;const t=board[nr][nc];return !t||t.color!==p.color;}
+    function canLand(nr,nc){if(!inBounds(nr,nc,collapsedRing))return false;const t=board[nr][nc];return !t||t.color!==p.color;}
     if(p.type==='macaw'){
       if(isPureMacawEndgame(board)){
         for(const d of dirs){
-          for(let dist=1;dist<=2;dist++){
+          for(let dist=1;dist<=3;dist++){
             const nr=r+d[0]*dist, nc=c+d[1]*dist;
-            if(nr<0||nr>7||nc<0||nc>7) break;
+            if(!inBounds(nr,nc,collapsedRing)) break;
             const t=board[nr][nc];
             if(t && t.color===p.color) break;
-            if(!t || t.color!==p.color) moves.push([nr,nc]);
+            moves.push([nr,nc]);
             if(t) break;
           }
         }
         return moves;
       }
-      for(let nr=0;nr<8;nr++)for(let nc=0;nc<8;nc++)if(!board[nr][nc]&&(nr!==r||nc!==c))moves.push([nr,nc]);
+      for(const d of dirs){
+        for(let dist=1;dist<=3;dist++){
+          const nr=r+d[0]*dist, nc=c+d[1]*dist;
+          if(!inBounds(nr,nc,collapsedRing)) break;
+          if(board[nr][nc]) break;
+          moves.push([nr,nc]);
+        }
+      }
       if(macawAttackType && macawAttackType !== 'macaw'){
         const fake={...p,type:macawAttackType};
         board[r][c]=fake;
-        const captureMoves=getLegalMoves(board,r,c);
+        const captureMoves=getLegalMoves(board,r,c,null,collapsedRing);
         board[r][c]=p;
         for(const m of captureMoves)if(board[m[0]][m[1]]&&board[m[0]][m[1]].color!==p.color)moves.push(m);
       }
       return moves;
     }
     const type=p.type;
-    if(type==='elephant'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of ortho){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    if(type==='elephant'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of ortho){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(!inBounds(nr,nc,collapsedRing))break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
     else if(type==='spider'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of dirs){const nr=r+d[0]*2,nc=c+d[1]*2;if(canLand(nr,nc))moves.push([nr,nc]);}}
-    else if(type==='scorpion'){for(const d of dirs){for(let dist=1;dist<=2;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
-    else if(type==='kangaroo'){for(const[dr,dc]of[[3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]]){const nr=r+dr,nc=c+dc;if(canLand(nr,nc))moves.push([nr,nc]);}}
+    else if(type==='scorpion'){for(const d of dirs){for(let dist=1;dist<=2;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(!inBounds(nr,nc,collapsedRing))break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    else if(type==='kangaroo'){
+      if(collapsedRing===3){
+        for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}
+      } else {
+        for(const[dr,dc]of[[3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]]){const nr=r+dr,nc=c+dc;if(canLand(nr,nc))moves.push([nr,nc]);}
+      }
+    }
     else if(type==='snake'){
-      const snakeDeltas=[[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]];
-      for(const[dr,dc]of snakeDeltas){
-        const nr=r+dr,nc=c+dc;
-        if(!canLand(nr,nc))continue;
-        const sr=Math.sign(dr),sc=Math.sign(dc);
-        let clear=false;
-        if(Math.abs(dr)===3){
-          const pathLongFirst=[[sr,0],[2*sr,0],[3*sr,0]];
-          const pathShortFirst=[[0,sc],[sr,sc],[2*sr,sc]];
-          clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color);
-        }else{
-          const pathLongFirst=[[0,sc],[0,2*sc],[0,3*sc]];
-          const pathShortFirst=[[sr,0],[sr,sc],[sr,2*sc]];
-          clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color);
+      if(collapsedRing===3){
+        for(const d of ortho){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}
+      } else {
+        const snakeDeltas=[[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]];
+        for(const[dr,dc]of snakeDeltas){
+          const nr=r+dr,nc=c+dc;
+          if(!canLand(nr,nc))continue;
+          const sr=Math.sign(dr),sc=Math.sign(dc);
+          let clear=false;
+          if(Math.abs(dr)===3){
+            const pathLongFirst=[[sr,0],[2*sr,0],[3*sr,0]];
+            const pathShortFirst=[[0,sc],[sr,sc],[2*sr,sc]];
+            clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color,collapsedRing)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color,collapsedRing);
+          }else{
+            const pathLongFirst=[[0,sc],[0,2*sc],[0,3*sc]];
+            const pathShortFirst=[[sr,0],[sr,sc],[sr,2*sc]];
+            clear=isPathClearOfEnemies(board,r,c,pathLongFirst,p.color,collapsedRing)||isPathClearOfEnemies(board,r,c,pathShortFirst,p.color,collapsedRing);
+          }
+          if(clear)moves.push([nr,nc]);
         }
-        if(clear)moves.push([nr,nc]);
       }
     }
     else if(type==='bat'){for(const d of dirs){const nr=r+d[0],nc=c+d[1];if(canLand(nr,nc))moves.push([nr,nc]);}for(const d of diags){for(let dist=2;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(canLand(nr,nc))moves.push([nr,nc]);}}}
-    else if(type==='rhino'){for(const d of ortho){for(let dist=1;dist<=4;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
-    else if(type==='gorilla'){for(const d of dirs){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(nr<0||nr>7||nc<0||nc>7)break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    else if(type==='rhino'){for(const d of ortho){for(let dist=1;dist<=4;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(!inBounds(nr,nc,collapsedRing))break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
+    else if(type==='gorilla'){for(const d of dirs){for(let dist=1;dist<=3;dist++){const nr=r+d[0]*dist,nc=c+d[1]*dist;if(!inBounds(nr,nc,collapsedRing))break;if(board[nr][nc]&&board[nr][nc].color===p.color)break;if(canLand(nr,nc))moves.push([nr,nc]);if(board[nr][nc])break;}}}
     return moves;
   }
 
   function countPieces(board,color){let n=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color)n++;return n;}
-  function hasAnyMove(board,color,macawAttackType=null){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color&&getLegalMoves(board,r,c,macawAttackType).length)return true;return false;}
+  function hasAnyMove(board,color,macawAttackType=null,collapsedRing=0){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color&&getLegalMoves(board,r,c,macawAttackType,collapsedRing).length)return true;return false;}
   function boardToKey(board){return board.map(row=>row.map(p=>p?p.color[0]+p.type[0]:'.').join('')).join('/');}
-  function evaluate(board,forColor,noCaptureCount=0,historyCounts=null){
+  function evaluate(board,forColor,noCaptureCount=0,historyCounts=null,collapsedRing=0){
     let score=0,mobility=0,totalPieces=0;
-    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(!p)continue;totalPieces++;const v=VALUES[p.type]||5;score+=p.color===forColor?v:-v;if(p.color===forColor)mobility+=getLegalMoves(board,r,c).length*0.15;}
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(!p)continue;totalPieces++;const v=VALUES[p.type]||5;score+=p.color===forColor?v:-v;if(p.color===forColor)mobility+=getLegalMoves(board,r,c,null,collapsedRing).length*0.15;}
     let total=score+mobility;
     const isEndgame=totalPieces<=6;
     if(isEndgame)total=score*1.4+mobility*1.8;
@@ -1186,12 +1215,12 @@ const CalderaEngine = (() => {
     if(!isEndgame&&(reps>=2||noCaptureCount>=NO_CAPTURE_LIMIT-2))total*=0.3;
     return total;
   }
-  function getAllMoves(board,color,macawAttackType=null){
+  function getAllMoves(board,color,macawAttackType=null,collapsedRing=0){
     const moves=[];
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
       const mover=board[r][c];
       if(mover?.color===color){
-        getLegalMoves(board,r,c,macawAttackType).forEach(([tr,tc])=>{
+        getLegalMoves(board,r,c,macawAttackType,collapsedRing).forEach(([tr,tc])=>{
           const target=board[tr][tc];
           let orderScore=0;
           if(target)orderScore=(VALUES[target.type]||5)*20-(VALUES[mover.type]||5)+1000;
@@ -1203,9 +1232,9 @@ const CalderaEngine = (() => {
     moves.sort((a,b)=>b.orderScore-a.orderScore);
     return moves.map(item=>item.move);
   }
-  function quiescence(board,alpha,beta,aiCol,isMax,deadline,depthLeft=2,macawAttackType=null){
-    if(performance.now()>=deadline||depthLeft<=0)return evaluate(board,aiCol);
-    const standPat=evaluate(board,aiCol);
+  function quiescence(board,alpha,beta,aiCol,isMax,deadline,depthLeft=2,macawAttackType=null,collapsedRing=0){
+    if(performance.now()>=deadline||depthLeft<=0)return evaluate(board,aiCol,0,null,collapsedRing);
+    const standPat=evaluate(board,aiCol,0,null,collapsedRing);
     if(isMax){if(standPat>=beta)return beta;if(standPat>alpha)alpha=standPat;}
     else{if(standPat<=alpha)return alpha;if(standPat<beta)beta=standPat;}
     const color=isMax?aiCol:(aiCol==='black'?'gold':'black');
@@ -1213,7 +1242,7 @@ const CalderaEngine = (() => {
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
       const p=board[r][c];
       if(p?.color===color){
-        getLegalMoves(board,r,c,macawAttackType).forEach(([tr,tc])=>{
+        getLegalMoves(board,r,c,macawAttackType,collapsedRing).forEach(([tr,tc])=>{
           if(board[tr][tc])captures.push([r,c,tr,tc]);
         });
       }
@@ -1222,7 +1251,7 @@ const CalderaEngine = (() => {
     for(const m of captures){
       const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
       board[tr][tc]=board[fr][fc];board[fr][fc]=null;
-      const score=quiescence(board,alpha,beta,aiCol,!isMax,deadline,depthLeft-1,macawAttackType);
+      const score=quiescence(board,alpha,beta,aiCol,!isMax,deadline,depthLeft-1,macawAttackType,collapsedRing);
       board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
       if(isMax){if(score>=beta)return beta;if(score>alpha)alpha=score;}
       else{if(score<=alpha)return alpha;if(score<beta)beta=score;}
@@ -1230,12 +1259,12 @@ const CalderaEngine = (() => {
     }
     return isMax?alpha:beta;
   }
-  function minimax(board,depth,isMax,alpha,beta,aiCol,noCaptureCount,historyCounts,deadline,macawAttackType=null){
+  function minimax(board,depth,isMax,alpha,beta,aiCol,noCaptureCount,historyCounts,deadline,macawAttackType=null,collapsedRing=0){
     const oppCol=aiCol==='black'?'gold':'black';
     if(depth===0||countPieces(board,'black')===0||countPieces(board,'gold')===0||performance.now()>=deadline)
-      return quiescence(board,alpha,beta,aiCol,isMax,deadline,2,macawAttackType);
+      return quiescence(board,alpha,beta,aiCol,isMax,deadline,2,macawAttackType,collapsedRing);
     const color=isMax?aiCol:oppCol;
-    const moves=getAllMoves(board,color,macawAttackType);
+    const moves=getAllMoves(board,color,macawAttackType,collapsedRing);
     if(!moves.length)return isMax?-800:800;
     if(isMax){
       let maxEval=-Infinity;
@@ -1244,7 +1273,7 @@ const CalderaEngine = (() => {
         board[tr][tc]=board[fr][fc];board[fr][fc]=null;
         const nextNoCap=captured?0:noCaptureCount+1;
         const key=boardToKey(board)+oppCol;historyCounts[key]=(historyCounts[key]||0)+1;
-        const evalScore=minimax(board,depth-1,false,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+        const evalScore=minimax(board,depth-1,false,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType,collapsedRing);
         historyCounts[key]-=1;
         board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
         maxEval=Math.max(maxEval,evalScore);alpha=Math.max(alpha,evalScore);
@@ -1258,7 +1287,7 @@ const CalderaEngine = (() => {
         board[tr][tc]=board[fr][fc];board[fr][fc]=null;
         const nextNoCap=captured?0:noCaptureCount+1;
         const key=boardToKey(board)+aiCol;historyCounts[key]=(historyCounts[key]||0)+1;
-        const evalScore=minimax(board,depth-1,true,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+        const evalScore=minimax(board,depth-1,true,alpha,beta,aiCol,nextNoCap,historyCounts,deadline,macawAttackType,collapsedRing);
         historyCounts[key]-=1;
         board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
         minEval=Math.min(minEval,evalScore);beta=Math.min(beta,evalScore);
@@ -1270,19 +1299,20 @@ const CalderaEngine = (() => {
   function chooseAiMove(board,aiCol,diff,context={}){
     const noCaptureCount=context.noCaptureCount||0;const history=context.history||[];
     const macawAttackType=context.macawAttackType||null;
-    const moves=getAllMoves(board,aiCol,macawAttackType);if(!moves.length)return null;
+    const collapsedRing=context.collapsedRing||0;
+    const moves=getAllMoves(board,aiCol,macawAttackType,collapsedRing);if(!moves.length)return null;
     if(diff===0){
       let bestScore=-Infinity,candidates=[];
       for(const m of moves){
         const[fr,fc,tr,tc]=m;const captured=board[tr][tc];
         board[tr][tc]=board[fr][fc];board[fr][fc]=null;
-        let score=evaluate(board,aiCol,noCaptureCount)*0.4;
+        let score=evaluate(board,aiCol,noCaptureCount,null,collapsedRing)*0.4;
         if(captured)score+=(VALUES[captured.type]||5)*1.2;
         const opp=aiCol==='black'?'gold':'black';
         let attacked=false;
         for(let r=0;r<8&&!attacked;r++)for(let c=0;c<8&&!attacked;c++){
           const p=board[r][c];if(p&&p.color===opp){
-            const om=getLegalMoves(board,r,c,macawAttackType);
+            const om=getLegalMoves(board,r,c,macawAttackType,collapsedRing);
             if(om.some(([mr,mc])=>mr===tr&&mc===tc))attacked=true;
           }
         }
@@ -1306,7 +1336,7 @@ const CalderaEngine = (() => {
       board[tr][tc]=board[fr][fc];board[fr][fc]=null;
       const nextNoCap=captured?0:noCaptureCount+1;
       const key=boardToKey(board)+oppCol;historyCounts[key]=(historyCounts[key]||0)+1;
-      const score=minimax(board,depth-1,false,-Infinity,Infinity,aiCol,nextNoCap,historyCounts,deadline,macawAttackType);
+      const score=minimax(board,depth-1,false,-Infinity,Infinity,aiCol,nextNoCap,historyCounts,deadline,macawAttackType,collapsedRing);
       historyCounts[key]-=1;
       board[fr][fc]=board[tr][tc];board[tr][tc]=captured;
       if(score>best){best=score;bestMove=m;}
@@ -1334,7 +1364,7 @@ const CalderaEngine = (() => {
     return bestChoices[Math.floor(Math.random()*bestChoices.length)];
   }
   function formatPlayStatus(turn,noCaptureCount){const base=turn==='gold'?'White to move.':'Black to move.';if(noCaptureCount>=NO_CAPTURE_WARN_AT)return `${base.slice(0,-1)} (No-capture: ${noCaptureCount} / ${NO_CAPTURE_LIMIT}).`;return base;}
-  return {PIECE_TYPES,START_COUNTS,INITIALS,NO_CAPTURE_LIMIT,NO_CAPTURE_WARN_AT,createEmptyBoard,cloneBoard,cloneRemaining,freshRemaining,getActorLabel,colorName,backRankFor,rollDie,isPureMacawEndgame,getLegalMoves,countPieces,hasAnyMove,boardToKey,chooseAiMove,chooseAiPlacement,formatPlayStatus,VALUES};
+  return {PIECE_TYPES,START_COUNTS,INITIALS,NO_CAPTURE_LIMIT,NO_CAPTURE_WARN_AT,createEmptyBoard,cloneBoard,cloneRemaining,freshRemaining,getActorLabel,colorName,backRankFor,rollDie,inBounds,isPureMacawEndgame,getLegalMoves,countPieces,hasAnyMove,boardToKey,chooseAiMove,chooseAiPlacement,formatPlayStatus,VALUES};
 })();
 
 (() => {
@@ -1379,7 +1409,6 @@ const CalderaEngine = (() => {
   const introOverlay=document.getElementById('intro-overlay');
   const introText=document.getElementById('intro-text');
 
-  // Custom dropdown registry so menus stay synced and viewport-clamped
   const dropdownSyncers = [];
   function syncAllDropdowns() {
     dropdownSyncers.forEach(fn => fn());
@@ -1835,8 +1864,8 @@ const CalderaEngine = (() => {
   }
 
   let activeTimers=[];function schedule(fn,ms){const id=setTimeout(()=>{activeTimers=activeTimers.filter(t=>t!==id);fn();},ms);activeTimers.push(id);return id;}function clearAllTimers(){for(const id of activeTimers)clearTimeout(id);activeTimers=[];}
-  let board=CalderaEngine.createEmptyBoard();let turn='black';let selected=null;let oppSelected=null;let placingPiece=null;let remaining=CalderaEngine.freshRemaining();let gameOver=false;let gameStarted=false;let placing=false;let isRolling=false;let rollRound=0;let firstPlacer=null;let humanColor=null;let history=[];let noCaptureCount=0;let statusMessage='Click Start Game to begin.';let snapshots=[];let snapshotIndex=-1;let lastMoveFrom=null;let lastMoveTo=null;let lastMovedPieceType=null;let lastMovedColor=null;
-  let movedPieces={black:new Set(),gold:new Set()};let macawSpawned={black:false,gold:false};let lastEnemyMoveType={black:null,gold:null};let macawTeleported=false;
+  let board=CalderaEngine.createEmptyBoard();let turn='black';let selected=null;let oppSelected=null;let placingPiece=null;let remaining=CalderaEngine.freshRemaining();let gameOver=false;let gameStarted=false;let placing=false;let isRolling=false;let rollRound=0;let firstPlacer=null;let humanColor=null;let history=[];let noCaptureCount=0;let collapsedRing=0;let statusMessage='Click Start Game to begin.';let snapshots=[];let snapshotIndex=-1;let lastMoveFrom=null;let lastMoveTo=null;let lastMovedPieceType=null;let lastMovedColor=null;
+  let movedPieces={black:new Set(),gold:new Set()};let macawSpawned={black:false,gold:false};let lastEnemyMoveType={black:null,gold:null};let macawEndgameActive=false;
   let pieceId=0;let boardFlipped=false;let moveLog=[];let playerNames={p1:'',p2:'',computer:''};let lastCapture=null;let recentMacawSpawn=null;let winnerIsPlayer1=true;let winCancelTimer=null;
   const PALETTE_ORDER=['gorilla','snake','kangaroo','rhino','elephant','scorpion','spider','bat'];
 
@@ -1844,6 +1873,11 @@ const CalderaEngine = (() => {
   function getDisplayName(slot){if(playersSel.value==='ai')return slot===1?(playerNames.p1||'You'):(playerNames.computer||'Computer');return slot===1?(playerNames.p1||'Player 1'):(playerNames.p2||'Player 2');}
   function getPlacementName(slot){const name=getDisplayName(slot);if(playersSel.value==='ai'&&slot===2&&name!=='Computer')return `${name} [Computer]`;return name;}
   function getTurnName(color){if(playersSel.value==='ai')return color===humanColor?getDisplayName(1):getDisplayName(2);return color===firstPlacer?(winnerIsPlayer1?getDisplayName(1):getDisplayName(2)):(winnerIsPlayer1?getDisplayName(2):getDisplayName(1));}
+  function formatWinnerLine(color){
+    const winnerName=getTurnName(color);
+    const verb=winnerName==='You'?'claim':'claims';
+    return `${winnerName} (${CalderaEngine.colorName(color)}) ${verb} the crown. King of the Jungle. 👑🦁`;
+  }
   function getThinkingMessage(){return `${getDisplayName(2)} is thinking …`;}
   function appendNoCaptureWarning(msg){if(noCaptureCount>=CalderaEngine.NO_CAPTURE_WARN_AT)return `${msg} (No-capture: ${noCaptureCount} / ${CalderaEngine.NO_CAPTURE_LIMIT}).`;return msg;}
   function getStatusForTurn(color){
@@ -1893,12 +1927,12 @@ const CalderaEngine = (() => {
     updateCoordinates();
   }
 
-  function makeSnapshot(){return{board:CalderaEngine.cloneBoard(board),remaining:CalderaEngine.cloneRemaining(remaining),turn,placing,firstPlacer,humanColor,gameOver,history:[...history],noCaptureCount,statusMessage,lastMoveFrom,lastMoveTo,lastMovedPieceType,lastMovedColor,movedPieces:{black:new Set(movedPieces.black),gold:new Set(movedPieces.gold)},macawSpawned:{...macawSpawned},lastEnemyMoveType:{...lastEnemyMoveType},macawTeleported,pieceId,moveLog:[...moveLog],lastCapture,recentMacawSpawn,winnerIsPlayer1};}
+  function makeSnapshot(){return{board:CalderaEngine.cloneBoard(board),remaining:CalderaEngine.cloneRemaining(remaining),turn,placing,firstPlacer,humanColor,gameOver,history:[...history],noCaptureCount,collapsedRing,statusMessage,lastMoveFrom,lastMoveTo,lastMovedPieceType,lastMovedColor,movedPieces:{black:new Set(movedPieces.black),gold:new Set(movedPieces.gold)},macawSpawned:{...macawSpawned},lastEnemyMoveType:{...lastEnemyMoveType},macawEndgameActive,pieceId,moveLog:[...moveLog],lastCapture,recentMacawSpawn,winnerIsPlayer1};}
   function recordSnapshot(){snapshots=snapshots.slice(0,snapshotIndex+1);snapshots.push(makeSnapshot());snapshotIndex=snapshots.length-1;}
   function applySnapshot(idx){
     if(idx<0||idx>=snapshots.length)return false;clearAllTimers();
     const snap=snapshots[idx];
-    board=CalderaEngine.cloneBoard(snap.board);remaining=CalderaEngine.cloneRemaining(snap.remaining);turn=snap.turn;placing=snap.placing;firstPlacer=snap.firstPlacer;humanColor=snap.humanColor;gameOver=snap.gameOver;history=[...snap.history];noCaptureCount=snap.noCaptureCount;statusMessage=snap.statusMessage;lastMoveFrom=snap.lastMoveFrom;lastMoveTo=snap.lastMoveTo;lastMovedPieceType=snap.lastMovedPieceType;lastMovedColor=snap.lastMovedColor;movedPieces={black:new Set(snap.movedPieces.black),gold:new Set(snap.movedPieces.gold)};macawSpawned={...snap.macawSpawned};lastEnemyMoveType={...snap.lastEnemyMoveType};macawTeleported=snap.macawTeleported;pieceId=snap.pieceId;moveLog=[...snap.moveLog];lastCapture=snap.lastCapture;recentMacawSpawn=snap.recentMacawSpawn;winnerIsPlayer1=snap.winnerIsPlayer1;
+    board=CalderaEngine.cloneBoard(snap.board);remaining=CalderaEngine.cloneRemaining(snap.remaining);turn=snap.turn;placing=snap.placing;firstPlacer=snap.firstPlacer;humanColor=snap.humanColor;gameOver=snap.gameOver;history=[...snap.history];noCaptureCount=snap.noCaptureCount;collapsedRing=snap.collapsedRing||0;statusMessage=snap.statusMessage;lastMoveFrom=snap.lastMoveFrom;lastMoveTo=snap.lastMoveTo;lastMovedPieceType=snap.lastMovedPieceType;lastMovedColor=snap.lastMovedColor;movedPieces={black:new Set(snap.movedPieces.black),gold:new Set(snap.movedPieces.gold)};macawSpawned={...snap.macawSpawned};lastEnemyMoveType={...snap.lastEnemyMoveType};macawEndgameActive=Boolean(snap.macawEndgameActive);pieceId=snap.pieceId;moveLog=[...snap.moveLog];lastCapture=snap.lastCapture;recentMacawSpawn=snap.recentMacawSpawn;winnerIsPlayer1=snap.winnerIsPlayer1;
     isRolling=false;selected=null;oppSelected=null;placingPiece=null;colorChoiceEl.style.display='none';snapshotIndex=idx;
     if(idx<snapshots.length-1&&statusMessage.includes('is thinking'))statusMessage=getThinkingMessage()+' (already played).';
     updateLogDisplay();render();return true;
@@ -1908,19 +1942,50 @@ const CalderaEngine = (() => {
   function isAiTurn(){return playersSel.value==='ai'&&turn===aiColor();}
   function getMacawAttackType(forColor){return lastEnemyMoveType[forColor];}
 
-  function checkAndTeleportMacawEndgame(){
-    if(macawTeleported||!CalderaEngine.isPureMacawEndgame(board))return;
-    let blackPiece=null,goldPiece=null;
+  function checkMacawEndgame(){
+    if(macawEndgameActive||!CalderaEngine.isPureMacawEndgame(board))return;
+    macawEndgameActive=true;
+    moveLog.push('Macaw Endgame begins! Each Macaw can now capture up to 3 squares in any direction.');
+  }
+
+  function triggerCalderaCollapse(reason){
+    collapsedRing += 1;
+    noCaptureCount = 0;
+    history = [];
+    const eliminated = [];
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-      const p=board[r][c];
-      if(!p)continue;
-      if(p.color==='black'&&p.type==='macaw'){blackPiece=p;board[r][c]=null;}
-      if(p.color==='gold'&&p.type==='macaw'){goldPiece=p;board[r][c]=null;}
+      if(!CalderaEngine.inBounds(r,c,collapsedRing) && board[r][c]){
+        eliminated.push(`${CalderaEngine.colorName(board[r][c].color)} ${capitalize(board[r][c].type)} on ${sqToCoord(r,c)}`);
+        board[r][c] = null;
+      }
     }
-    if(blackPiece)board[7][0]=blackPiece;
-    if(goldPiece)board[0][7]=goldPiece;
-    macawTeleported=true;
-    moveLog.push('Macaw Endgame begins! Black Macaw teleports to a1, White Macaw teleports to h8.');
+    const size = 8 - collapsedRing * 2;
+    const elimStr = eliminated.length ? ` Lava eliminated: ${eliminated.join(', ')}.` : ' No pieces caught in the lava.';
+    const msg = `Caldera Collapse (${reason})! Arena shrinks to ${size}×${size}.${elimStr}`;
+    moveLog.push(msg);
+    return msg;
+  }
+
+  function runCoreTiebreaker(reason){
+    const name1 = getTurnName('black');
+    const name2 = getTurnName('gold');
+    let bRoll, gRoll, rounds = 0;
+    do {
+      rounds++;
+      bRoll = CalderaEngine.rollDie();
+      gRoll = CalderaEngine.rollDie();
+    } while(bRoll === gRoll);
+    const winnerColor = bRoll > gRoll ? 'black' : 'gold';
+    const winnerName = getTurnName(winnerColor);
+    const winLine = formatWinnerLine(winnerColor);
+    const isComputerWin = playersSel.value === 'ai' && winnerColor === aiColor();
+    const tieMsg = `2×2 Core Tiebreaker (${reason}): ${name1} (Black) rolled ${bRoll}, ${name2} (White) rolled ${gRoll}${rounds > 1 ? ` (${rounds} rounds)` : ''}. ${winLine}`;
+    moveLog.push(tieMsg);
+    statusMessage = tieMsg;
+    if(!isComputerWin) showWinSequence(winnerName);
+    gameOver = true;
+    recordSnapshot();
+    render();
   }
 
   const squareEls=[];const squareSignatures=Array(64).fill('');
@@ -1937,8 +2002,8 @@ const CalderaEngine = (() => {
   function findSafestSquare(forColor){
     const opp=forColor==='black'?'gold':'black';let best=null,bestScore=-Infinity;
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-      if(board[r][c])continue;let attackers=0;
-      for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){const p=board[ar][ac];if(p&&p.color===opp&&p.type!=='macaw'){const moves=CalderaEngine.getLegalMoves(board,ar,ac,getMacawAttackType(opp));if(moves.some(([mr,mc])=>mr===r&&mc===c))attackers++;}}
+      if(!CalderaEngine.inBounds(r,c,collapsedRing)||board[r][c])continue;let attackers=0;
+      for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){const p=board[ar][ac];if(p&&p.color===opp&&p.type!=='macaw'){const moves=CalderaEngine.getLegalMoves(board,ar,ac,getMacawAttackType(opp),collapsedRing);if(moves.some(([mr,mc])=>mr===r&&mc===c))attackers++;}}
       let minDist=99;for(let ar=0;ar<8;ar++)for(let ac=0;ac<8;ac++){const p=board[ar][ac];if(p&&p.color===opp)minDist=Math.min(minDist,Math.abs(ar-r)+Math.abs(ac-c));}
       const score=(attackers===0?1000:0)-attackers*50+minDist*2;
       if(score>bestScore){bestScore=score;best=[r,c];}
@@ -2000,15 +2065,17 @@ const CalderaEngine = (() => {
 
     for(let i=0;i<64;i++){
       const r=Math.floor(i/8),c=i%8;const sq=squareEls[i];const p=board[r][c];
-      const isSelected=Boolean(selected&&selected[0]===r&&selected[1]===c&&!placing&&gameStarted);
-      const isLastFrom=options['last-origin']&&lastMoveFrom&&lastMoveFrom[0]===r&&lastMoveFrom[1]===c;
-      const isLastTo=options['last-dest']&&lastMoveTo&&lastMoveTo[0]===r&&lastMoveTo[1]===c;
+      const isCollapsed=!CalderaEngine.inBounds(r,c,collapsedRing);
+      const isSelected=Boolean(!isCollapsed&&selected&&selected[0]===r&&selected[1]===c&&!placing&&gameStarted);
+      const isLastFrom=!isCollapsed&&options['last-origin']&&lastMoveFrom&&lastMoveFrom[0]===r&&lastMoveFrom[1]===c;
+      const isLastTo=!isCollapsed&&options['last-dest']&&lastMoveTo&&lastMoveTo[0]===r&&lastMoveTo[1]===c;
       const isPlacementPhase=gameStarted&&placing&&!gameOver&&!isRolling&&colorChoiceEl.style.display!=='flex'&&!isAiTurn()&&r===CalderaEngine.backRankFor(turn);
       const placementClass=isPlacementPhase?(board[r][c]?'placement-occupied':'placement-empty'):'';
-      const sig=`${p?`${p.color}_${p.type}`:''}|${isSelected}|${isLastFrom}|${isLastTo}|${placementClass}`;
+      const sig=`${p?`${p.color}_${p.type}`:''}|${isCollapsed}|${isSelected}|${isLastFrom}|${isLastTo}|${placementClass}`;
       if(squareSignatures[i]!==sig){
         squareSignatures[i]=sig;
         sq.className='square '+((r+c)%2?'dark':'light');
+        if(isCollapsed)sq.classList.add('collapsed');
         if(isSelected)sq.classList.add('selected');
         if(isLastFrom)sq.classList.add('last-from');
         if(isLastTo)sq.classList.add('last-to');
@@ -2043,9 +2110,9 @@ const CalderaEngine = (() => {
     if(isAI&&!higherIs1){statusMessage=`${name1} rolled ${roll1} vs. ${name2}'s ${roll2} — ${winnerName} chooses first.`;render();schedule(()=>{isRolling=false;humanColor='black';chooseColor('gold');},2500);}
     else{isRolling=false;colorPrompt.textContent=`${winnerName} rolled higher. Choose color:`;colorChoiceEl.style.display='flex';render();}
   }
-  function beginGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=true;placing=true;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;lastMovedPieceType=null;lastMovedColor=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};macawTeleported=false;pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Rolling die...';createBoard();render();runOpeningRoll();}
+  function beginGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=true;placing=true;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;collapsedRing=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;lastMovedPieceType=null;lastMovedColor=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};macawEndgameActive=false;pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Rolling die...';createBoard();render();runOpeningRoll();}
   function startNewGame(){showNameModal();}
-  function resetGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=false;placing=false;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;lastMovedPieceType=null;lastMovedColor=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};macawTeleported=false;pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Click Start Game to begin.';createBoard();render();}
+  function resetGame(){clearAllTimers();board=CalderaEngine.createEmptyBoard();remaining=CalderaEngine.freshRemaining();selected=null;oppSelected=null;placingPiece=null;gameOver=false;gameStarted=false;placing=false;isRolling=false;rollRound=0;firstPlacer=null;humanColor=null;history=[];noCaptureCount=0;collapsedRing=0;snapshots=[];snapshotIndex=-1;lastMoveFrom=null;lastMoveTo=null;lastMovedPieceType=null;lastMovedColor=null;movedPieces={black:new Set(),gold:new Set()};macawSpawned={black:false,gold:false};lastEnemyMoveType={black:null,gold:null};macawEndgameActive=false;pieceId=0;moveLog=[];lastCapture=null;recentMacawSpawn=null;colorChoiceEl.style.display='none';statusMessage='Click Start Game to begin.';createBoard();render();}
   function chooseColor(color){
     colorChoiceEl.style.display='none';if(playersSel.value==='ai'&&!humanColor)humanColor=color;firstPlacer=color;turn=color;
     if(playersSel.value==='ai'){statusMessage=color===humanColor?'You won the roll. Select the 1st piece for your back rank.':getThinkingMessage();}
@@ -2067,16 +2134,17 @@ const CalderaEngine = (() => {
     if(wasCapture&&capturedPiece)entry+=` (captures ${CalderaEngine.colorName(capturedPiece.color)} ${capitalize(capturedPiece.type)})`;
     moveLog.push(entry);
     checkAndSpawnMacaw(movedPiece.color);
-    checkAndTeleportMacawEndgame();
+    checkMacawEndgame();
     afterMove();
   }
 
   function onSquareClick(r,c){
     if(!gameStarted||gameOver||isRolling||colorChoiceEl.style.display==='flex'||isAiTurn())return;
     if(placing){handlePlacement(r,c);return;}
+    if(!CalderaEngine.inBounds(r,c,collapsedRing))return;
     const p=board[r][c];
     if(selected){
-      const moves=CalderaEngine.getLegalMoves(board,selected[0],selected[1],getMacawAttackType(board[selected[0]][selected[1]].color));
+      const moves=CalderaEngine.getLegalMoves(board,selected[0],selected[1],getMacawAttackType(board[selected[0]][selected[1]].color),collapsedRing);
       if(moves.some(([mr,mc])=>mr===r&&mc===c)){executeMove(selected[0],selected[1],r,c);return;}
     }
     if(p&&p.color===turn){selected=[r,c];oppSelected=null;render();}
@@ -2093,7 +2161,7 @@ const CalderaEngine = (() => {
       const winner=firstPlacer,loser=winner==='black'?'gold':'black';
       moveLog.push(`${getPlacementName(winnerIsPlayer1?1:2)} (${CalderaEngine.colorName(winner)}): ${backRankStr(winner)}`);
       moveLog.push(`${getPlacementName(winnerIsPlayer1?2:1)} (${CalderaEngine.colorName(loser)}): ${backRankStr(loser)}`);
-      placing=false;turn=firstPlacer;noCaptureCount=0;statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);recordSnapshot();render();
+      placing=false;turn=firstPlacer;noCaptureCount=0;collapsedRing=0;statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);recordSnapshot();render();
       if(playersSel.value==='ai'&&turn===aiColor())schedule(aiMove,2500);
     }else{
       turn=turn==='black'?'gold':'black';statusMessage=isAiTurn()?getThinkingMessage():appendNoCaptureWarning((playersSel.value==='ai'&&turn===humanColor)?'Your turn.':`${getTurnName(turn)}'s turn.`);recordSnapshot();render();
@@ -2105,21 +2173,69 @@ const CalderaEngine = (() => {
     const opp=turn==='black'?'gold':'black';
     if(CalderaEngine.countPieces(board,opp)===0){
       const isComputerWin=playersSel.value==='ai'&&turn===aiColor();
-      if(isComputerWin)statusMessage='Computer claims the crown. King of the Jungle. 👑🦁';
-      else{const winnerName=getTurnName(turn);statusMessage=[`Through mastery and alignment, ${winnerName} claims the crown. King of the Jungle. 👑🦁`,`The jungle recognizes its king. ${winnerName} 👑🦁`][Math.floor(Math.random()*2)];showWinSequence(winnerName);}
+      const winLine=formatWinnerLine(turn);
+      moveLog.push(winLine);
+      statusMessage=winLine;
+      if(!isComputerWin)showWinSequence(getTurnName(turn));
       gameOver=true;recordSnapshot();render();return;
     }
     turn=opp;
-    if(!CalderaEngine.hasAnyMove(board,turn,getMacawAttackType(turn))){statusMessage=`${getTurnName(turn)} has no legal moves and loses.`;gameOver=true;recordSnapshot();render();return;}
+    if(!CalderaEngine.hasAnyMove(board,turn,getMacawAttackType(turn),collapsedRing)){
+      const winnerColor=turn==='black'?'gold':'black';
+      const isComputerWin=playersSel.value==='ai'&&winnerColor===aiColor();
+      const winLine=formatWinnerLine(winnerColor);
+      const msg=`${getTurnName(turn)} (${CalderaEngine.colorName(turn)}) has no legal moves and loses. ${winLine}`;
+      moveLog.push(msg);
+      statusMessage=msg;
+      if(!isComputerWin)showWinSequence(getTurnName(winnerColor));
+      gameOver=true;recordSnapshot();render();return;
+    }
     const key=CalderaEngine.boardToKey(board)+turn;history.push(key);
-    if(history.filter(k=>k===key).length>=3){statusMessage='Draw by threefold repetition.';gameOver=true;recordSnapshot();render();return;}
-    if(noCaptureCount>=CalderaEngine.NO_CAPTURE_LIMIT){statusMessage='Draw by 50-move (25-full-turn) no-capture rule.';gameOver=true;recordSnapshot();render();return;}
-    statusMessage=isAiTurn()?getThinkingMessage():getStatusForTurn(turn);recordSnapshot();render();
+    const isRepetition = history.filter(k=>k===key).length>=3;
+    const isNoCaptureLimit = noCaptureCount>=CalderaEngine.NO_CAPTURE_LIMIT;
+    let collapseMsg = '';
+    if(isRepetition || isNoCaptureLimit){
+      const reason = isRepetition ? 'threefold repetition' : '20 half-moves without a capture';
+      if(collapsedRing < 3){
+        collapseMsg = triggerCalderaCollapse(reason);
+        const bCount = CalderaEngine.countPieces(board,'black');
+        const gCount = CalderaEngine.countPieces(board,'gold');
+        if(bCount === 0 && gCount === 0){
+          runCoreTiebreaker('collapse eliminated both sides');
+          return;
+        }
+        if(bCount === 0 || gCount === 0){
+          const winnerColor = bCount > 0 ? 'black' : 'gold';
+          const isComputerWin = playersSel.value === 'ai' && winnerColor === aiColor();
+          const winLine = formatWinnerLine(winnerColor);
+          moveLog[moveLog.length - 1] = `${collapseMsg} ${winLine}`;
+          statusMessage = `${collapseMsg} ${winLine}`;
+          if(!isComputerWin) showWinSequence(getTurnName(winnerColor));
+          gameOver = true; recordSnapshot(); render(); return;
+        }
+        checkMacawEndgame();
+        if(!CalderaEngine.hasAnyMove(board,turn,getMacawAttackType(turn),collapsedRing)){
+          const winnerColor=turn==='black'?'gold':'black';
+          const isComputerWin=playersSel.value==='ai'&&winnerColor===aiColor();
+          const winLine=formatWinnerLine(winnerColor);
+          const msg=`${collapseMsg} ${getTurnName(turn)} (${CalderaEngine.colorName(turn)}) has no legal moves and loses. ${winLine}`;
+          moveLog[moveLog.length - 1] = msg;
+          statusMessage = msg;
+          if(!isComputerWin) showWinSequence(getTurnName(winnerColor));
+          gameOver = true; recordSnapshot(); render(); return;
+        }
+      } else {
+        runCoreTiebreaker(reason);
+        return;
+      }
+    }
+    statusMessage = collapseMsg ? `${collapseMsg} ${isAiTurn()?getThinkingMessage():getStatusForTurn(turn)}` : (isAiTurn()?getThinkingMessage():getStatusForTurn(turn));
+    recordSnapshot();render();
     if(playersSel.value==='ai'&&turn===aiColor()&&!gameOver)schedule(aiMove,2500);
   }
   function aiMove(){
     if(isRolling||gameOver||placing||turn!==aiColor())return;
-    const choice=CalderaEngine.chooseAiMove(board,aiColor(),parseInt(diffSel.value,10),{noCaptureCount,history,macawAttackType:getMacawAttackType(aiColor())});
+    const choice=CalderaEngine.chooseAiMove(board,aiColor(),parseInt(diffSel.value,10),{noCaptureCount,history,macawAttackType:getMacawAttackType(aiColor()),collapsedRing});
     if(!choice)return;executeMove(choice[0],choice[1],choice[2],choice[3]);
   }
 
