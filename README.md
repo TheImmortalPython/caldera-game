@@ -4,7 +4,7 @@
 CALDERA is a tactical jungle strategy game where two rival Lions draft, place, and maneuver a team of animals across an 8×8 board. Outthink your opponent, read the board ahead, and claim the crown as King of the Jungle.
 
 **Game Types:** You vs Computer | 2-player (Pass & Play)  
-**Styles:** Standard | Macaw Mode  
+**Styles:** Standard | Macaw
 **Difficulties:** Easy | Intermediate | Hard
 
 ## Play Now
