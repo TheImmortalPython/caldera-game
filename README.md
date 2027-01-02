@@ -20,7 +20,7 @@ The winner becomes King of the Jungle.
 
 ### Objective
 Be the last player with pieces remaining on the board.  
-The game is a draw if the same position occurs three times, or if 50 half-moves (25 full turns) pass without a capture.
+If the same position occurs three times, or if 20 half-moves (10 full turns) pass without a capture, the outer ring collapses into lava until a winner is crowned.
 
 ### Setup
 1. Both players roll a die. The higher roll chooses Black or White and places the first piece. Reroll on a tie.
@@ -33,7 +33,7 @@ The game is a draw if the same position occurs three times, or if 50 half-moves 
 - You can never land on or capture your own pieces.
 - Non-jumping pieces are blocked by anything in their path (the Snake is the exception — it can pass through friendly pieces but is still stopped by enemies).
 - Jumping pieces can leap over both friendly and enemy pieces.
-- No piece can move off the board.
+- No piece can move off the board or into collapsed lava squares.
 
 ### Piece Movement
 
@@ -41,22 +41,27 @@ The game is a draw if the same position occurs three times, or if 50 half-moves 
 | :--- | :--- |
 | **Elephant** | Moves 1 square in any direction, or moves up to 3 squares orthogonally. |
 | **Spider** | Moves 1 square in any direction, or jumps exactly 2 squares in any direction. |
-| **Scorpion** | Moves 1 square in any direction. |
+| **Scorpion** | Moves up to 2 squares in any direction. |
 | **Kangaroo** | Jumps in a 3×2 or 2×3 pattern. |
 | **Snake** | Moves in a 3×1 or 1×3 pattern. Can pass through its own pieces. Blocked by enemy pieces. |
-| **Bat** | Moves 1 square in any direction, or jumps exactly 3 squares diagonally. |
+| **Bat** | Moves 1 square in any direction, or jumps 2 or 3 squares diagonally. |
 | **Rhino** | Moves up to 4 squares orthogonally. |
 | **Gorilla** | Moves up to 3 squares in any direction. |
 
 ### Special Rules
 - If a player has pieces but no legal moves, they lose immediately.
-- If the same position (same pieces, same player to move) occurs three times, the game is a draw.
-- If 50 half-moves (25 full turns) pass without a capture, the game is a draw.
+- **Caldera Collapse:** If the same position (same pieces, same player to move) occurs three times, or if 20 half-moves (10 full turns) pass without a capture, the outer ring of the board collapses into lava (8×8 → 6×6 → 4×4 → 2×2).
+  - Any piece standing on the newly collapsed ring is eliminated immediately.
+  - If a collapse eliminates a player’s last piece, the other player wins immediately.
+  - Both the repetition history and the no-capture counter reset after each collapse.
+- **2×2 Core Fallbacks:** Inside the final 2×2 lava core, Snakes may move 1 square orthogonally and Kangaroos may move 1 square in any direction.
+- **2×2 Core Tiebreaker:** If threefold repetition or 20 half-moves without a capture occurs again in the final 2×2 core, both players roll 1 die (reroll on a tie). The higher roll wins the game immediately.
 
 ### Winning
 - Win by capturing the opponent’s last piece.
 - Win if the opponent has pieces but no legal moves.
-- Draw by threefold repetition or the 50-move (25-full-turn) no-capture rule.
+- Win if a Caldera Collapse eliminates the opponent’s last piece.
+- Win the 1-die tiebreaker if play stalls in the final 2×2 core.
 
 ### Coordinates
 Caldera coordinates use algebraic notation.
@@ -73,17 +78,13 @@ Same rules as Standard, plus:
 - When the Macaw appears, the turn ends.
 
 #### Macaw Movement and Capture
-- The Macaw can move to any empty square.
+- The Macaw can move up to 3 squares in any direction to an empty square.
 - The Macaw has no capture moves of its own.
 - It can only capture by copying the movement of the last piece your opponent moved.
 - If your opponent’s last move was a Macaw, your Macaw cannot capture.
 
 #### Macaw Endgame
-When only one Macaw remains for each player:
-- Black Macaw teleports immediately to `a1`.
-- White Macaw teleports immediately to `h8`.
-- Free board-wide movement ends.
-- Each Macaw may then move or capture up to 2 squares in any direction (including diagonally).
+When only one Macaw remains for each player, each Macaw gains the ability to capture up to 3 squares in any direction.
 
 ### Benefits
 CALDERA trains clearer vision and sharper decisions.  
